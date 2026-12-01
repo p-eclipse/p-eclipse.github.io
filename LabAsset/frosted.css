@@ -1,0 +1,38 @@
+/* Shared dark glass surfaces. Layout belongs to the page. */
+.lab-glass,
+.lab-glass-label,
+.lab-glass-overlay {
+  background: var(--lab-glass-bg, rgba(7, 12, 22, .78));
+  border: 1px solid var(--lab-glass-border, rgba(255, 255, 255, .15));
+  border-radius: var(--lab-glass-radius, 22px);
+  box-shadow: var(--lab-glass-shadow, 0 20px 50px rgba(0, 0, 0, .38));
+  -webkit-backdrop-filter: blur(var(--lab-glass-blur, 14px));
+  backdrop-filter: blur(var(--lab-glass-blur, 14px));
+}
+
+.lab-glass-label {
+  --lab-glass-bg: rgba(7, 12, 22, .64);
+  --lab-glass-radius: 999px;
+  --lab-glass-shadow: none;
+  --lab-glass-blur: 8px;
+}
+
+.lab-glass-overlay {
+  --lab-glass-blur: 18px;
+}
+
+.lab-glass-button {
+  background: var(--lab-glass-button-bg, rgba(255, 255, 255, .08));
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: inherit;
+  cursor: pointer;
+}
+
+.lab-glass-button:hover {
+  background: var(--lab-glass-button-hover, rgba(255, 255, 255, .14));
+}
+
+.lab-glass-button:is(.active, .on, [aria-pressed="true"]) {
+  background: var(--lab-glass-button-active, rgba(87, 199, 255, .24));
+  border-color: var(--lab-glass-button-active-border, rgba(170, 220, 255, .65));
+}

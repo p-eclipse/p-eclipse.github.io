@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Black Hole Simulation</title>
+  <link rel="stylesheet" href="/LabAsset/frosted.css" />
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -15,12 +16,6 @@
     canvas { display: block; }
     .hud, .controls {
       position: fixed; z-index: 10;
-      border: 1px solid rgba(255,255,255,.14);
-      background: linear-gradient(180deg, rgba(10,12,20,.72), rgba(4,5,10,.46));
-      backdrop-filter: blur(18px) saturate(1.2);
-      -webkit-backdrop-filter: blur(18px) saturate(1.2);
-      border-radius: 22px;
-      box-shadow: 0 20px 50px rgba(0,0,0,.38);
     }
     .hud {
       top: 18px; left: 18px; width: min(430px, calc(100vw - 36px));
@@ -40,7 +35,9 @@
     input[type="range"] { width: 100%; accent-color: #ffb36a; }
     .switch {
       position: relative; width: 54px; height: 32px; border: 0; border-radius: 999px;
-      background: rgba(255,255,255,.18); cursor: pointer; padding: 0;
+      padding: 0;
+      --lab-glass-button-bg: rgba(255,255,255,.18);
+      --lab-glass-button-hover: rgba(255,255,255,.24);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
     }
     .switch::after {
@@ -52,8 +49,8 @@
     .switch.on::after { transform: translateX(22px); }
     .badge {
       position: fixed; left: 18px; bottom: 18px; z-index: 10;
-      padding: 10px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px;
-      background: rgba(6,8,14,.5); backdrop-filter: blur(14px); color: rgba(255,255,255,.68);
+      padding: 10px 12px;
+      color: rgba(255,255,255,.68);
       font-size: 12px; pointer-events: none; user-select: none;
     }
     .addModeBanner {
@@ -77,24 +74,24 @@
 </head>
 <body>
   <div id="app"></div>
-  <section class="hud">
+  <section class="hud lab-glass">
     <h1>Kerr Black Hole Visualizer</h1>
     <p>
       일반상대성이론의 주요 해 중 하나인 Kerr metric을 따르는 블랙홀의 시각화입니다.
     </p>
   </section>
-  <section class="controls">
-    <div class="row"><label>3D 시공간 좌표축</label><button id="gridToggle" class="switch on"></button></div>
-    <div class="row"><label>중력렌즈 배경</label><button id="backgroundToggle" class="switch on"></button></div>
-    <div class="row"><label>강착원반</label><button id="diskToggle" class="switch on"></button></div>
-    <div class="row"><label>블랙홀 그림자</label><button id="shadowToggle" class="switch on"></button></div>
-    <div class="row"><label>입자 추가 모드</label><button id="addParticleToggle" class="switch"></button></div>
+  <section class="controls lab-glass">
+    <div class="row"><label>3D 시공간 좌표축</label><button id="gridToggle" class="switch lab-glass-button on"></button></div>
+    <div class="row"><label>중력렌즈 배경</label><button id="backgroundToggle" class="switch lab-glass-button on"></button></div>
+    <div class="row"><label>강착원반</label><button id="diskToggle" class="switch lab-glass-button on"></button></div>
+    <div class="row"><label>블랙홀 그림자</label><button id="shadowToggle" class="switch lab-glass-button on"></button></div>
+    <div class="row"><label>입자 추가 모드</label><button id="addParticleToggle" class="switch lab-glass-button"></button></div>
     <div class="sliderRow"><label>블랙홀 질량</label><input id="massSlider" type="range" min="0.35" max="1.70" step="0.01" value="0.92"><span id="massValue" class="value">0.92</span></div>
     <div class="sliderRow"><label>블랙홀 회전</label><input id="spinSlider" type="range" min="0" max="1.80" step="0.01" value="0.72"><span id="spinValue" class="value">0.72</span></div>
     <div class="sliderRow"><label>관찰자 시간</label><input id="timeSlider" type="range" min="0.05" max="3.00" step="0.01" value="1.00"><span id="timeValue" class="value">1.00</span></div>
     <div class="sliderRow"><label>격자 밝기</label><input id="gridBrightSlider" type="range" min="0.25" max="3.50" step="0.01" value="2.10"><span id="gridBrightValue" class="value">2.10</span></div>
   </section>
-  <div class="badge">Left drag: phi/theta · Right drag: pan · Wheel/Pinch: zoom</div>
+  <div class="badge lab-glass-label">Left drag: phi/theta · Right drag: pan · Wheel/Pinch: zoom</div>
   <div id="addModeBanner" class="addModeBanner">클릭: 시공간 격자를 따라 자유낙하하는 시험입자 생성</div>
 
   <script type="importmap">
