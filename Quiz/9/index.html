@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/LabAsset/frosted.css" />
 </head>
 <body>
-  <div class="quiz-wrap">
+  <div class="quiz-wrap" data-answers="1,4" data-mode="multiple" data-letter="쌤">
     <div class="quiz-card">
       <div class="question" id="question">
         Q. 전자기 유도의 사례로 옳은 것을 모두 고르시오
@@ -40,72 +40,6 @@
     </div>
   </div>
 
-  <script>
-    const correctAnswers = [1, 4]; // RFID, 무선충전
-    const revealedLetter = "쌤";
-
-    const choiceButtons = document.querySelectorAll(".choice-btn");
-    const checkBtn = document.getElementById("checkBtn");
-    const message = document.getElementById("message");
-    const explanationBox = document.getElementById("explanationBox");
-    const revealedLetterEl = document.getElementById("revealedLetter");
-
-    let selectedAnswers = [];
-    let solved = false;
-
-    revealedLetterEl.textContent = revealedLetter;
-
-    choiceButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        if (solved) return;
-
-        const index = Number(button.dataset.index);
-
-        if (selectedAnswers.includes(index)) {
-          selectedAnswers = selectedAnswers.filter((num) => num !== index);
-          button.classList.remove("selected");
-        } else {
-          selectedAnswers.push(index);
-          button.classList.add("selected");
-        }
-      });
-    });
-
-    checkBtn.addEventListener("click", () => {
-      if (solved) return;
-
-      if (selectedAnswers.length === 0) {
-        message.textContent = "선지를 먼저 선택하세요.";
-        message.className = "message wrong";
-        explanationBox.style.display = "none";
-        return;
-      }
-
-      const isCorrect =
-        selectedAnswers.length === correctAnswers.length &&
-        correctAnswers.every((answer) => selectedAnswers.includes(answer));
-
-      if (isCorrect) {
-        message.textContent = "정답입니다!";
-        message.className = "message correct";
-        explanationBox.style.display = "block";
-        solved = true;
-
-        choiceButtons.forEach((btn) => {
-          btn.disabled = true;
-          btn.style.cursor = "default";
-        });
-
-        checkBtn.textContent = "정답 확인 완료";
-        checkBtn.disabled = true;
-        checkBtn.style.opacity = "0.7";
-        checkBtn.style.cursor = "default";
-      } else {
-        message.textContent = "오답입니다!";
-        message.className = "message wrong";
-        explanationBox.style.display = "none";
-      }
-    });
-  </script>
+  <script src="../assets/quiz.js"></script>
 </body>
 </html>

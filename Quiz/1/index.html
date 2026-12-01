@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/LabAsset/frosted.css" />
 </head>
 <body>
-  <div class="quiz-wrap">
+  <div class="quiz-wrap" data-answers="2" data-mode="single" data-letter="과">
     <div class="quiz-card">
       <div class="question" id="question">
         Q. RFID 카드의 원리로 옳은 것은?
@@ -38,62 +38,6 @@
     </div>
   </div>
 
-  <script>
-    const correctAnswer = 2; // 정답 번호
-    const revealedLetter = "과"; // 맞췄을 때 보여줄 글자
-
-    const choiceButtons = document.querySelectorAll(".choice-btn");
-    const checkBtn = document.getElementById("checkBtn");
-    const message = document.getElementById("message");
-    const explanationBox = document.getElementById("explanationBox");
-    const revealedLetterEl = document.getElementById("revealedLetter");
-
-    let selectedAnswer = null;
-    let solved = false;
-
-    revealedLetterEl.textContent = revealedLetter;
-
-    choiceButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        if (solved) return;
-
-        choiceButtons.forEach((btn) => btn.classList.remove("selected"));
-        button.classList.add("selected");
-        selectedAnswer = Number(button.dataset.index);
-      });
-    });
-
-    checkBtn.addEventListener("click", () => {
-      if (solved) return;
-
-      if (selectedAnswer === null) {
-        message.textContent = "선지를 먼저 선택하세요.";
-        message.className = "message wrong";
-        explanationBox.style.display = "none";
-        return;
-      }
-
-      if (selectedAnswer === correctAnswer) {
-        message.textContent = "정답입니다!";
-        message.className = "message correct";
-        explanationBox.style.display = "block";
-        solved = true;
-
-        choiceButtons.forEach((btn) => {
-          btn.disabled = true;
-          btn.style.cursor = "default";
-        });
-
-        checkBtn.textContent = "정답 확인 완료";
-        checkBtn.disabled = true;
-        checkBtn.style.opacity = "0.7";
-        checkBtn.style.cursor = "default";
-      } else {
-        message.textContent = "오답입니다!";
-        message.className = "message wrong";
-        explanationBox.style.display = "none";
-      }
-    });
-  </script>
+  <script src="../assets/quiz.js"></script>
 </body>
 </html>
