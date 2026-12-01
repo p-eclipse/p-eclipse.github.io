@@ -1,22 +1,24 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-lab="particle-pressure" data-lab-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>기체의 압력 입자 모형 시뮬레이션</title>
-<link rel="stylesheet" href="./style.css" />
+<link rel="stylesheet" href="/LabAsset/base.css" />
+  <link rel="stylesheet" href="/LabAsset/light.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
 <div class="wrap">
 <h1>기체의 압력 — A와 B 입자 모형</h1>
 <p class="sub">A와 B 기체의 구성 입자는 질량이 서로 같습니다. 입자 수와 온도를 각각 바꾸어 보세요. 목표 온도를 바꾸면 각 기체의 모든 입자가 함께 서서히 가열·냉각됩니다. 입자와 가벼운 피스톤은 완전탄성충돌하며, 피스톤은 마찰 없이 관성으로 움직입니다.</p>
 <div class="layout">
-<section class="card sim-card">
+<section class="card sim-card lab-surface">
 <div class="sim-top"><div class="status"><span class="pill" id="balanceText">A와 B의 충돌 비교 중</span><span class="pill">완전탄성충돌 · 맥스웰–볼츠만 초기 분포</span></div><div><button class="primary" id="pauseBtn">일시정지</button> <button class="secondary" id="heatBtn" aria-pressed="true">온도 조절 켜짐</button> <button class="secondary" id="resetBtn">초기화</button></div></div>
 <div class="canvas-wrap"><canvas id="sim" width="900" height="560" aria-label="가운데 피스톤을 좌우로 드래그하여 기체 부피 조절"></canvas><div class="hint">피스톤을 좌우로 드래그 · 놓으면 자유롭게 이동</div></div>
 <div class="legend"><span><i class="dot a"></i>A 기체 입자</span><span><i class="dot b"></i>B 기체 입자</span><span><i class="dot hit"></i>피스톤 충돌</span></div>
 </section>
-<aside class="card side">
+<aside class="card side lab-surface">
 <h2>실험 조건</h2>
 <div class="section-title a">A 기체</div>
 <div class="control"><div class="labelrow"><label for="aCountRange">A 입자 수</label><span class="value"><span id="aCountVal">120</span>개</span></div><input id="aCountRange" type="range" min="40" max="220" step="10" value="120"></div>

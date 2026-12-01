@@ -1,0 +1,51 @@
+/* Theme defaults; existing labs keep their original appearance below. */
+:root[data-lab-theme="dark"] {
+  --lab-font: Pretendard, "Noto Sans KR", system-ui, sans-serif;
+  --lab-background: #0f1115;
+  --lab-text: #e8edf5;
+  --lab-surface-background: #171a21;
+  --lab-surface-border: 1px solid #2b3140;
+  --lab-surface-radius: 24px;
+  --lab-surface-shadow: 0 16px 40px rgba(0,0,0,.28);
+}
+
+/* mechanics/soundspectrum/index.html */
+:root[data-lab="sound-spectrum"] {
+  --warn: #fbbf24;
+  --good: #4ade80;
+  --danger: #fb7185;
+  --accent2: #60a5fa;
+  --accent: #7dd3fc;
+  --sub: #aebbe0;
+  --text: #ecf2ff;
+  --line: #33406f;
+  --panel2: #192346;
+  --panel: #121933;
+  --bg: #0b1020;
+  --lab-font: Pretendard,"Noto Sans KR",system-ui,sans-serif;
+  --lab-background: linear-gradient(180deg,#0a0f1f,#121a31);
+  --lab-text: var(--text);
+  --lab-surface-background: rgba(18,25,51,0.92);
+  --lab-surface-border: 1px solid rgba(125,211,252,0.14);
+  --lab-surface-radius: 18px;
+  --lab-surface-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+
+/* thermodynamics/conductionCompare/index.html */
+:root[data-lab="conduction-compare"] {
+  --btn-hover: #2a3242;
+  --btn: #202633;
+  --accent: #7aa2ff;
+  --muted: #a9b2c3;
+  --text: #e8edf5;
+  --line: #2b3140;
+  --panel: #171a21;
+  --bg: #0f1115;
+  --lab-font: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --lab-background: radial-gradient(circle at top, #171c26 0%, var(--bg) 55%);
+  --lab-text: var(--text);
+  --lab-surface-background: rgba(23, 26, 33, 0.92);
+  --lab-surface-border: 1px solid var(--line);
+  --lab-surface-radius: 24px;
+  --lab-surface-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}

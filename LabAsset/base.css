@@ -1,0 +1,14 @@
+/* Shared lab primitives. Load base, theme, then the page stylesheet. */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--lab-font);
+  background: var(--lab-background);
+  color: var(--lab-text);
+}
+.lab-surface {
+  background: var(--lab-surface-background);
+  border: var(--lab-surface-border);
+  border-radius: var(--lab-surface-radius);
+  box-shadow: var(--lab-surface-shadow);
+}

@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-lab="force-motion" data-lab-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>운동의 세 가지 모습</title>
-<link rel="stylesheet" href="./style.css" />
+<link rel="stylesheet" href="/LabAsset/base.css" />
+  <link rel="stylesheet" href="/LabAsset/light.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body><main>
 <header><div><div class="eyebrow">MOTION STUDY · 힘과 운동</div><h1>운동의 세 가지 모습</h1></div><button id="toggle" type="button" aria-pressed="false">일시 정지</button></header>
 <div class="gallery">
-<section class="panel" style="--color:#008398"><div class="heading"><div class="index">01 / SPEED</div><h2>속력만 변하는 경우</h2><p class="sub">방향은 그대로, 빠르게 느리게</p></div><canvas aria-label="오른쪽으로만 진행하며 속력이 변하는 물체"></canvas><div class="readout"><div><div class="label">속력</div><div class="value"><span class="speed"></span> <span class="unit">m/s</span></div><div class="meter"><div class="fill"></div></div></div><div class="direction">방향 일정<br>→ 오른쪽</div></div></section>
-<section class="panel" style="--color:#7350c6"><div class="heading"><div class="index">02 / DIRECTION</div><h2>방향만 변하는 경우</h2><p class="sub">같은 빠르기로, 계속 방향을 바꾸며</p></div><canvas aria-label="일정한 속력으로 원을 따라 도는 물체"></canvas><div class="readout"><div><div class="label">속력</div><div class="value"><span class="speed"></span> <span class="unit">m/s</span></div><div class="meter"><div class="fill"></div></div></div><div class="direction">방향 변화<br>↻ 원운동</div></div></section>
-<section class="panel" style="--color:#b7680b"><div class="heading"><div class="index">03 / SPEED + DIRECTION</div><h2>속력과 방향 모두 변하는 경우</h2><p class="sub">올라갈 때 느리게, 내려올 때 빠르게</p></div><canvas aria-label="비스듬히 던진 공이 올라갈 때 느려지고 내려올 때 빨라지는 포물선 운동"></canvas><div class="readout"><div><div class="label">속력</div><div class="value"><span class="speed"></span> <span class="unit">m/s</span></div><div class="meter"><div class="fill"></div></div></div><div class="direction">방향 변화<br>↗ 포물선 운동</div></div></section>
+<section class="panel lab-surface" style="--color:#008398"><div class="heading"><div class="index">01 / SPEED</div><h2>속력만 변하는 경우</h2><p class="sub">방향은 그대로, 빠르게 느리게</p></div><canvas aria-label="오른쪽으로만 진행하며 속력이 변하는 물체"></canvas><div class="readout"><div><div class="label">속력</div><div class="value"><span class="speed"></span> <span class="unit">m/s</span></div><div class="meter"><div class="fill"></div></div></div><div class="direction">방향 일정<br>→ 오른쪽</div></div></section>
+<section class="panel lab-surface" style="--color:#7350c6"><div class="heading"><div class="index">02 / DIRECTION</div><h2>방향만 변하는 경우</h2><p class="sub">같은 빠르기로, 계속 방향을 바꾸며</p></div><canvas aria-label="일정한 속력으로 원을 따라 도는 물체"></canvas><div class="readout"><div><div class="label">속력</div><div class="value"><span class="speed"></span> <span class="unit">m/s</span></div><div class="meter"><div class="fill"></div></div></div><div class="direction">방향 변화<br>↻ 원운동</div></div></section>
+<section class="panel lab-surface" style="--color:#b7680b"><div class="heading"><div class="index">03 / SPEED + DIRECTION</div><h2>속력과 방향 모두 변하는 경우</h2><p class="sub">올라갈 때 느리게, 내려올 때 빠르게</p></div><canvas aria-label="비스듬히 던진 공이 올라갈 때 느려지고 내려올 때 빨라지는 포물선 운동"></canvas><div class="readout"><div><div class="label">속력</div><div class="value"><span class="speed"></span> <span class="unit">m/s</span></div><div class="meter"><div class="fill"></div></div></div><div class="direction">방향 변화<br>↗ 포물선 운동</div></div></section>
 </div><div class="footer"><span><i class="key"></i>물체 색 화살표: 속도 벡터　<i class="key force"></i>분홍 화살표: 알짜힘 · 잔상: 같은 시간 간격의 위치</span><span>직선 운동은 화면 밖으로 이어집니다 · 포물선은 공기 저항 없는 모형, 착지 후 재시작 · 힘 화살표는 같은 질량 기준의 상대 크기</span></div>
 </main>
 <script>

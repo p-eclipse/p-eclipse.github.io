@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-lab="insulation-game" data-lab-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>단열재의 열전달</title>
+  <link rel="stylesheet" href="/LabAsset/base.css" />
+  <link rel="stylesheet" href="/LabAsset/light.css" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div class="app">
-    <div class="panel topbar">
+    <div class="panel topbar lab-surface">
       <div class="title-wrap">
         <h1>단열재의 열전달</h1>
         <p>단열재에서 일어나는 열전달을 관찰해봅시다.</p>
@@ -24,15 +26,15 @@
     </div>
 
     <div class="info-grid">
-      <div class="panel section">
+      <div class="panel section lab-surface">
         <h2>상황</h2>
         <p>단열재는 텀블러 안과 텀블러 밖의 열의 이동을 차단합니다.</p>
       </div>
-      <div class="panel section">
+      <div class="panel section lab-surface">
         <h2>열전달의 종류</h2>
         <p>열 전달에는 전도, 대류, 복사 세 가지가 있습니다. 특히 복사는 입자를 거치지 않고 열이 직접 전달됩니다.</p>
       </div>
-      <div class="panel section">
+      <div class="panel section lab-surface">
         <h2>표시 해설</h2>
         <div class="legend">
           <div class="legend-row"><span class="swatch" style="background:#9ca3af"></span> 스테인리스 입자</div>
@@ -42,7 +44,7 @@
       </div>
     </div>
 
-    <div class="panel sim-wrap" id="simWrap">
+    <div class="panel sim-wrap lab-surface" id="simWrap">
       <div class="slowmo-banner" id="slowmoBanner">SLOW MOTION QUIZ EVENT</div>
       <div class="combo-banner" id="comboBanner">COMBO!</div>
       <div class="explain-banner" id="explainBanner">설명</div>
@@ -67,7 +69,7 @@
       </div>
     </div>
 
-    <div class="panel bottombar">
+    <div class="panel bottombar lab-surface">
       <div id="messageBox">시작 버튼을 누르면 시뮬레이션이 시작됩니다.</div>
       <div>작은 퀴즈창은 표적 입자 근처에 표시되며, 현재 속도벡터의 반대 방향에 뜹니다.</div>
       <div>두 개의 이벤트를 통과하면 마지막 종합문제가 중앙의 큰 창으로 나옵니다.</div>

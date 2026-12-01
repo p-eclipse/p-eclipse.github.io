@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-lab="states-of-matter" data-lab-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>물질의 상태 변화 입자 모형 시뮬레이션</title>
+  <link rel="stylesheet" href="/LabAsset/base.css" />
+  <link rel="stylesheet" href="/LabAsset/light.css" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <main class="app">
     <section class="mainGrid">
-      <section class="card sim-card">
+      <section class="card sim-card lab-surface">
         <div class="header">
           <div>
             <div class="title">물질의 상태 변화 모형</div>
@@ -20,7 +22,7 @@
         <canvas id="simCanvas"></canvas>
       </section>
 
-      <section class="card graphCard">
+      <section class="card graphCard lab-surface">
         <div class="header">
           <div>
             <div class="title" id="graphTitle">온도-시간 그래프</div>
@@ -39,7 +41,7 @@
     </section>
 
     <section class="bottomGrid">
-      <section class="card controls">
+      <section class="card controls lab-surface">
         <div class="controlHeaderBlock">
           <div class="controlEyebrow">현재 상태</div>
           <div class="tempBox">
@@ -76,7 +78,7 @@
         </div>
       </section>
 
-      <section class="card phaseBox">
+      <section class="card phaseBox lab-surface">
         <div class="phaseItem"><b>융해/응고</b><div class="phaseMeter"><div class="phaseFill" id="meltFill"></div></div></div>
         <div class="phaseItem"><b>기화/응결</b><div class="phaseMeter"><div class="phaseFill" id="boilFill"></div></div></div>
       </section>

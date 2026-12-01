@@ -1,18 +1,9 @@
-* { box-sizing: border-box; }
-
-    :root {
-      --panel-width: 280px;
-      --panel-gap: 20px;
-      --sim-right-space: calc(var(--panel-width) + var(--panel-gap));
-    }
+:root{--panel-width: 280px;--panel-gap: 20px;--sim-right-space: calc(var(--panel-width) + var(--panel-gap))}
 
     html, body {
       margin: 0;
       width: 100%;
-      height: 100%;
-      font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
-      background: linear-gradient(180deg, #f4f7fb 0%, #e9eef7 100%);
-      color: #172033;
+      height: 100%;font-family:var(--lab-font);background:var(--lab-background);color:var(--lab-text);
       overflow: hidden;
     }
 
@@ -51,7 +42,7 @@
       background: #eef4ff;
     }
 
-    .panel {
+    .panel{
       position: absolute;
       top: 0;
       right: 0;
@@ -60,13 +51,10 @@
       padding: 16px 14px 18px;
       overflow-y: auto;
       overflow-x: hidden;
-
-      background: rgba(255,255,255,0.78);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
 
       border-left: 1px solid rgba(255,255,255,0.72);
-      box-shadow: -12px 0 32px rgba(28, 50, 93, 0.12);
 
       z-index: 20;
     }

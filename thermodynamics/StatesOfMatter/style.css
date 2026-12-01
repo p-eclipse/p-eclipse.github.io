@@ -1,23 +1,4 @@
-:root {
-      --bg: #101216;
-      --panel: #1b1f27;
-      --panel2: #242a35;
-      --text: #111827;
-      --muted: #6b7280;
-      --accent: #ff6a00;
-      --cool: #4aa3ff;
-      --heat: #ff6a00;
-      --line: #384252;
-      --good: #34c759;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: #f7f7f8;
-      color: #111827;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+body {
       overflow: hidden;
     }
 
@@ -33,11 +14,7 @@
       background: #f7f7f8;
     }
 
-    .card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 18px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    .card{
       overflow: hidden;
       min-height: 0;
     }
