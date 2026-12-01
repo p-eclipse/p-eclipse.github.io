@@ -43,21 +43,17 @@
     }
 
     .panel{
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: var(--panel-width);
-      height: 100vh;
-      padding: 16px 14px 18px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-
-      border-left: 1px solid rgba(255,255,255,0.72);
-
-      z-index: 20;
-    }
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--panel-width);
+  height: 100vh;
+  padding: 16px 14px 18px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-left: 1px solid rgba(255,255,255,0.72);
+  z-index: 20;
+}
 
     .panel-header {
       padding-right: 6px;

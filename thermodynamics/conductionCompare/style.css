@@ -22,10 +22,9 @@
     }
 
     .panel{
-      padding: 18px;
-      margin-bottom: 18px;
-      backdrop-filter: blur(8px);
-    }
+  padding: 18px;
+  margin-bottom: 18px;
+}
 
     .controls {
       display: grid;

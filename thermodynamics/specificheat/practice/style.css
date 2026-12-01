@@ -24,16 +24,11 @@ body {
 
 /* 상단 HUD 바 - 거친 흑석과 황금빛 느낌 */
 .topbar {
-  background: rgba(20, 15, 10, 0.8);
-  border: 1px solid rgba(196, 154, 81, 0.2);
   border-left: 4px solid #c49a51;
-  border-radius: 4px;
   padding: 12px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   margin-bottom: 24px;
 }
 

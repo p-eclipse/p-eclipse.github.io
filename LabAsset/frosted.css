@@ -74,3 +74,156 @@
   outline: 2px solid var(--lab-button-focus);
   outline-offset: 2px;
 }
+
+/* Existing frosted surfaces, scoped to their source document. */
+:where([data-lab-frosted="archive"]) .hero,
+:where([data-lab-frosted="pale-dots"]) #skipButton,
+:where([data-lab-frosted="buoyancy"]) .result-card,
+:where([data-lab-frosted="spectrum"]) .axis-label,
+:where([data-lab-frosted="periodic-legacy"]) .ui,
+:where([data-lab-frosted="periodic-legacy"]) .hud-toggle,
+:where([data-lab-frosted="periodic-legacy"]) .panel,
+:where([data-lab-frosted="periodic-legacy"]) .back-button,
+:where([data-lab-frosted="periodic-legacy"]) .atom-nav-button,
+:where([data-lab-frosted="conduction"]) .panel,
+:where([data-lab-frosted="insulation"]) .panel,
+:where([data-lab-frosted="insulation-game"]) .slowmo-banner,
+:where([data-lab-frosted="insulation-game"]) .combo-banner,
+:where([data-lab-frosted="insulation-game"]) .explain-banner,
+:where([data-lab-frosted="heat-practice"]) .topbar,
+:where([data-lab-frosted="heat-timeattack"]) .topbar,
+:where([data-lab-frosted="heat-timeattack"]) .overlay-card,
+:where([data-lab-frosted="heat-ranks"]) .topbar,
+:where([data-lab-frosted="heat-ranks"]) .panel {
+  -webkit-backdrop-filter: var(--lab-frosted-filter);
+  backdrop-filter: var(--lab-frosted-filter);
+}
+
+:where([data-lab-frosted="archive"]) .hero {
+  background: rgba(255, 255, 255, 0.82);
+  --lab-frosted-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+}
+
+:where([data-lab-frosted="pale-dots"]) #skipButton {
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(0,0,0,0.36);
+  border-radius: 999px;
+  --lab-frosted-filter: blur(10px);
+}
+
+:where([data-lab-frosted="buoyancy"]) .result-card {
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: rgb(255 253 248 / 95%);
+  box-shadow: 0 18px 50px rgb(17 50 72 / 28%);
+  --lab-frosted-filter: blur(9px);
+}
+
+:where([data-lab-frosted="spectrum"]) .axis-label {
+  background:rgba(0,0,0,0.25);
+  border-radius:999px;
+  --lab-frosted-filter: blur(6px);
+}
+
+:where([data-lab-frosted="periodic-legacy"]) .ui {
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 22px;
+  background: rgba(7, 12, 22, 0.76);
+  --lab-frosted-filter: blur(14px);
+  box-shadow: 0 22px 60px rgba(0,0,0,0.35);
+}
+
+:where([data-lab-frosted="periodic-legacy"]) .hud-toggle {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(7, 12, 22, 0.76);
+  --lab-frosted-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 12px 30px rgba(0,0,0,0.30);
+}
+
+:where([data-lab-frosted="periodic-legacy"]) .panel {
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 24px;
+  background: rgba(7, 12, 22, 0.78);
+  --lab-frosted-filter: blur(14px);
+  box-shadow: 0 22px 60px rgba(0,0,0,0.35);
+}
+
+:where([data-lab-frosted="periodic-legacy"]) .back-button,
+:where([data-lab-frosted="periodic-legacy"]) .atom-nav-button {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(7, 12, 22, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 16px 42px rgba(0,0,0,0.34);
+  --lab-frosted-filter: blur(14px);
+}
+
+:where([data-lab-frosted="conduction"]) .panel {
+  --lab-frosted-filter: blur(8px);
+}
+
+:where([data-lab-frosted="insulation"]) .panel {
+  --lab-frosted-filter: blur(14px);
+}
+
+:where([data-lab-frosted="insulation-game"]) .slowmo-banner {
+  border-radius: 999px;
+  background: rgba(239,68,68,0.18);
+  border: 1px solid rgba(248,113,113,0.28);
+  --lab-frosted-filter: blur(6px);
+}
+
+:where([data-lab-frosted="insulation-game"]) .combo-banner {
+  border-radius: 999px;
+  background: rgba(37,99,235,0.18);
+  border: 1px solid rgba(96,165,250,0.28);
+  --lab-frosted-filter: blur(6px);
+}
+
+:where([data-lab-frosted="insulation-game"]) .explain-banner {
+  border-radius: 14px;
+  background: rgba(15,23,42,0.84);
+  border: 1px solid rgba(148,163,184,0.24);
+  --lab-frosted-filter: blur(8px);
+}
+
+:where([data-lab-frosted="heat-practice"]) .topbar {
+  background: rgba(20, 15, 10, 0.8);
+  border: 1px solid rgba(196, 154, 81, 0.2);
+  border-radius: 4px;
+  --lab-frosted-filter: blur(10px);
+}
+
+:where([data-lab-frosted="heat-timeattack"]) .topbar {
+  background: rgba(20, 15, 10, 0.8);
+  border: 1px solid rgba(196, 154, 81, 0.2);
+  border-radius: 4px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --lab-frosted-filter: blur(10px);
+}
+
+:where([data-lab-frosted="heat-timeattack"]) .overlay-card {
+  background: rgba(15, 11, 8, 0.95);
+  border: 1px solid rgba(196, 154, 81, 0.4);
+  border-radius: 4px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.8);
+  --lab-frosted-filter: blur(18px);
+}
+
+:where([data-lab-frosted="heat-ranks"]) .topbar {
+  border-radius: 4px;
+  background: rgba(255, 252, 248, 0.6);
+  border: 1px solid rgba(196, 154, 81, 0.4);
+  --lab-frosted-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(196, 154, 81, 0.1);
+}
+
+:where([data-lab-frosted="heat-ranks"]) .panel {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(196, 154, 81, 0.3);
+  box-shadow: 0 20px 50px rgba(43, 37, 31, 0.08);
+  --lab-frosted-filter: blur(20px);
+}
