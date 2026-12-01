@@ -36,3 +36,41 @@
   background: var(--lab-glass-button-active, rgba(87, 199, 255, .24));
   border-color: var(--lab-glass-button-active-border, rgba(170, 220, 255, .65));
 }
+
+/* Shared button skin for documents that already own their control layout. */
+:root[data-lab-buttons] {
+  --lab-button-bg: rgba(255, 255, 255, .86);
+  --lab-button-hover: #eaf1fb;
+  --lab-button-border: rgba(46, 74, 111, .27);
+  --lab-button-text: #24364e;
+  --lab-button-focus: #2563eb;
+}
+
+:root[data-lab-buttons="dark"] {
+  --lab-button-bg: var(--lab-glass-button-bg, rgba(255, 255, 255, .08));
+  --lab-button-hover: var(--lab-glass-button-hover, rgba(255, 255, 255, .14));
+  --lab-button-border: rgba(255, 255, 255, .22);
+  --lab-button-text: #eef5ff;
+  --lab-button-focus: #8edfff;
+}
+
+/* Filled actions, selected options, and custom switches keep their own colors. */
+:root[data-lab-buttons] :is(button, [data-lab-button]):where(:not(
+  .primary, .active, .selected, .on, .cleared, .correct, .wrong, .good, .bad,
+  .stop, .warn, .heat, .cool, .heat-btn, .rank-btn, .next, .btn-ox, .btn-next,
+  .btn-retry, .check-btn, .menu-button, .mobile-menu-btn, .hud-toggle,
+  .atom-nav-button, .back-button, [aria-pressed="true"], [data-lab-button="local"]
+)) {
+  background: var(--lab-button-current, var(--lab-button-bg));
+  color: var(--lab-button-text);
+  border: 1px solid var(--lab-button-border);
+}
+
+:root[data-lab-buttons] :is(button, [data-lab-button]):hover:where(:not(:disabled, [aria-disabled="true"])) {
+  --lab-button-current: var(--lab-button-hover);
+}
+
+:root[data-lab-buttons] :is(button, [data-lab-button]):focus-visible {
+  outline: 2px solid var(--lab-button-focus);
+  outline-offset: 2px;
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-lab="insulation-game" data-lab-theme="light">
+<html data-lab-buttons="light" lang="ko" data-lab="insulation-game" data-lab-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/LabAsset/base.css" />
   <link rel="stylesheet" href="/LabAsset/light.css" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="/LabAsset/frosted.css" />
 </head>
 <body>
   <div class="app">
@@ -16,7 +17,7 @@
         <p>단열재에서 일어나는 열전달을 관찰해봅시다.</p>
       </div>
       <div class="toolbar">
-        <button id="startBtn" type="button">시작</button>
+        <button data-lab-button="local" id="startBtn" type="button">시작</button>
         <button id="resetBtn" type="button" class="secondary">초기화</button>
         <div class="pill">점수: <span id="score">0</span></div>
         <div class="pill">이벤트: <span id="eventCount">0</span> / 3</div>
