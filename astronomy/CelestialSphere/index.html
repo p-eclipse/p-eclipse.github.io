@@ -5,7 +5,7 @@
 .panel{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(850px,calc(100% - 24px));max-height:62dvh;overflow:auto;padding:15px 20px;border:1px solid #d5e3ff47;border-radius:21px;background:linear-gradient(130deg,#293249b8,#141c32c2);box-shadow:inset 0 1px 0 #ffffff14,0 12px 48px #03061165}
 .head,.status,.actions,.bottom,.group,.dirs{display:flex;align-items:center;gap:8px}.head,.bottom{justify-content:space-between}.status{gap:13px}.clock{font:600 clamp(23px,3vw,34px)/1 ui-monospace,Consolas,monospace;letter-spacing:-1px}.meta{display:grid;gap:2px}.meta strong{font-size:13px}.meta small,.ticks,#bearing{font-size:11px;color:#c2cade}.actions,.group,.bottom{flex-wrap:wrap}
 button,select,input[type=date]{font:inherit;border:1px solid #d1defd36;border-radius:9px;padding:7px 10px;color:#f2f3fc;background:#141c3094;cursor:pointer}button:hover{background:#48506c}button[aria-pressed=true],#play{background:#c7bdff;color:#17162b;border-color:transparent}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid white;outline-offset:2px}
-#fold{font-size:15px;min-width:34px}input[type=range]{width:100%;margin:12px 0 0;accent-color:#c7bdff;cursor:pointer}.ticks{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}.bottom{margin-top:12px;padding-top:10px;border-top:1px solid #c7d9fd25}.dirs{gap:3px}.dirs button{padding:6px 10px}.group{gap:5px}.bottom button,.bottom label{font-size:12px}input[type=date]{font-size:12px}.note{margin-top:8px;color:#b9c3da;font-size:11px}.note summary{cursor:pointer;width:fit-content}.panel.compact{width:max-content;max-width:calc(100% - 24px)}.compact .head{gap:18px}.compact .meta,.compact #speed{display:none}
+#fold{font-size:15px;min-width:34px}input[type=range]{width:100%;margin:12px 0 0;accent-color:#c7bdff;cursor:pointer}.ticks{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}.bottom{margin-top:12px;padding-top:10px;border-top:1px solid #c7d9fd25}.dirs{gap:3px}.dirs button{padding:6px 10px}.group{gap:5px}.bottom button,.bottom label{font-size:12px}input[type=date]{font-size:12px}.note{margin-top:8px;color:#b9c3da;font-size:11px}.note summary{cursor:pointer;width:fit-content}.panel.compact{width:max-content;max-width:calc(100% - 24px)}.compact .head{gap:18px}.compact .meta{display:none}
 @media(max-width:620px){.panel{padding:11px 12px;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px)}.status,.head,.actions{gap:5px}.meta strong{font-size:11px}.meta small{font-size:10px}.actions button,.actions select{padding:7px;font-size:12px}.bottom{gap:7px}.group{flex-wrap:wrap}.bottom button{padding:6px 8px}}
 @media(max-width:370px){.head{flex-wrap:wrap}.compact .head{flex-wrap:nowrap}}
 
@@ -37,13 +37,22 @@ button[aria-pressed=true],#play{background:#c2d9ce;color:#10251c}input[type=rang
 .compact .head .meta{display:grid}.compact .head .meta strong{display:block}.compact #site-zone{display:none}#summary-city::before{content:' · '}.compact .meta small{display:block}
 @media(max-width:620px){.compact .head .status{flex-wrap:wrap}.compact .head .meta{flex-basis:100%}.compact .head{align-items:flex-start}}
 #site-picker{position:fixed;inset:auto;z-index:30;width:min(310px,calc(100vw - 20px));margin:0;overflow:auto;overscroll-behavior:contain}
-#site-picker:not([hidden]){margin:0;gap:10px}#site-picker[hidden]{display:none}</style>
+#site-picker:not([hidden]){margin:0;gap:10px}#site-picker[hidden]{display:none}
+#telescope-field{position:fixed;inset:0;z-index:8;pointer-events:none;--field-radius:min(44vw,43vh);background:radial-gradient(circle at center,transparent calc(var(--field-radius) - 1px),#a8c0d16b var(--field-radius),#03060bef calc(var(--field-radius) + 2px))}
+#sky.scope-crop{inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+#telescope-zoom:not([hidden]){display:inline-flex;align-items:center;gap:6px}
+#telescope-magnification{width:clamp(75px,16vw,132px);margin:0}
+#telescope-zoom output{min-width:3.8ch;font-size:12px;font-variant-numeric:tabular-nums}
+#telescope-target{font-size:11px;color:#c2d9ce}
+@media(max-width:380px){.panel .head{flex-wrap:wrap}.head .actions{margin-left:auto}}
+</style>
 <link rel="stylesheet" href="/LabAsset/frosted.css" /><main><div id="sky-background" aria-hidden="true"></div><canvas id="constellation-layer" aria-hidden="true"></canvas><canvas id="horizon-grid" aria-hidden="true" hidden></canvas><canvas id="name-layer" aria-hidden="true"></canvas><canvas id="moon-layer" aria-hidden="true" hidden></canvas><canvas id="sun-layer" aria-hidden="true" hidden></canvas><canvas id="ground-layer" aria-hidden="true"></canvas><canvas id="sky" tabindex="0" aria-label="3차원 밤하늘. 드래그하거나 방향키로 시선을 이동하세요."></canvas>
-<div class="camera" id="camera"><strong><i class="lamp"></i>NIGHT SKY / TIMELAPSE</strong><span id="eclipse-status"></span><span id="notice" role="status"></span><span id="capture">20s · f/2.8 · ISO 1600</span></div><section class="panel compact" aria-label="관측 조작창"><div class="head"><div class="status"><input class="clock" id="clock-edit" type="text" maxlength="8" autocomplete="off" spellcheck="false" title="24시간제 HH:MM 또는 HH:MM:SS" value="18:00:00" aria-label="관측지 현지 시각, 24시간제 시:분 또는 시:분:초"><span class="clock" id="clock"></span><div class="meta"><strong>천구 관측실</strong><small> <span id="stamp"></span> <span id="summary-city">용인</span> <span id="site-zone">Asia/Seoul</span></small></div></div><div class="actions"><button data-lab-button="local" id="play">▶ 재생</button><button data-lab-button="local" id="fold" aria-label="상세보기로 전환" title="상세보기로 전환" aria-controls="controls" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
-<div class="group quick-toggles" role="group" aria-label="하늘 표시"><button id="trails" aria-pressed="true">장노출 궤적</button><button id="bodies" aria-pressed="true">태양·달</button><button id="names" aria-pressed="false">별 이름</button><button id="constellations" aria-pressed="false">별자리</button><button id="grid" aria-pressed="false" title="방위각·고도: 관측자 기준">지평 좌표</button><button id="equatorial" aria-pressed="false" title="적경·적위: 천구 기준">적도 좌표</button></div><div id="controls" hidden><div class="observe-tools"><div class="observation-header"><div class="target-tools"><label>시작일 <input id="date" type="date" min="1900-01-01" max="2100-12-31"></label><label>배속 <select id="speed" aria-label="재생 속도"><option value="60">60배속</option><option value="300">300배속</option><option value="900" selected>900배속</option><option value="1800">1800배속</option></select></label></div><aside class="panel-location" id="site-hud" aria-label="관측지"><button id="site-name" disabled aria-expanded="false" aria-controls="site-picker" title="관측지 변경">용인</button><span id="site-coords">37.30° N　127.11° E</span></aside></div>
+<div id="telescope-field" hidden aria-hidden="true"></div><div class="camera" id="camera"><strong><i class="lamp"></i>NIGHT SKY / TIMELAPSE</strong><span id="eclipse-status"></span><span id="notice" role="status"></span><span id="capture">20s · f/2.8 · ISO 1600</span></div><section class="panel compact" aria-label="관측 조작창"><div class="head"><div class="status"><input class="clock" id="clock-edit" type="text" maxlength="8" autocomplete="off" spellcheck="false" title="24시간제 HH:MM 또는 HH:MM:SS" value="18:00:00" aria-label="관측지 현지 시각, 24시간제 시:분 또는 시:분:초"><span class="clock" id="clock"></span><div class="meta"><strong>천구 관측실</strong><small> <span id="stamp"></span> <span id="summary-city">용인</span> <span id="site-zone">Asia/Seoul</span></small></div></div><div class="actions"><button data-lab-button="local" id="play">▶ 재생</button><select id="speed" aria-label="재생 속도"><option value="60">x60</option><option value="300">x300</option><option value="900" selected>x900</option><option value="1800">x1800</option></select><button data-lab-button="local" id="fold" aria-label="상세보기로 전환" title="상세보기로 전환" aria-controls="controls" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+<div class="group quick-toggles" role="group" aria-label="하늘 표시"><button id="trails" aria-pressed="true">장노출 궤적</button><button id="bodies" aria-pressed="true">태양·달</button><button id="names" aria-pressed="false">별 이름</button><button id="constellations" aria-pressed="false">별자리</button><button id="grid" aria-pressed="false" title="방위각·고도: 관측자 기준">지평 좌표</button><button id="equatorial" aria-pressed="false" title="적경·적위: 천구 기준">적도 좌표</button><button id="telescope" aria-pressed="false" title="선택한 천체를 확대해 관측">망원경</button><label id="telescope-zoom" hidden><input id="telescope-magnification" type="range" aria-label="망원경 배율" min="2" max="8" value="4" step="0.1" aria-valuetext="4.0배"><output for="telescope-magnification">4.0배</output></label><span id="telescope-target" role="status" hidden></span></div><div id="controls" hidden><div class="observe-tools"><div class="observation-header"><div class="target-tools"><label>시작일 <input id="date" type="date" min="1900-01-01" max="2100-12-31"></label></div><aside class="panel-location" id="site-hud" aria-label="관측지"><button id="site-name" disabled aria-expanded="false" aria-controls="site-picker" title="관측지 변경">용인</button><span id="site-coords">37.30° N　127.11° E</span></aside></div>
  <div class="target-tools"><label for="target">천체 찾기</label><select id="target"><option value="sun">태양</option><option value="moon">달</option><option value="polaris">북극성</option></select><button id="find">찾기</button><button id="track" aria-pressed="false">추적 시작</button><span id="tracking-status" role="status"></span></div>
- </div><input id="time" type="range" min="0" max="1440" step="1" value="0" aria-label="관측 시각"><div class="ticks"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span><span>12:00 +1일</span></div><div class="bottom"><div class="dirs" aria-label="관측 방향"></div></div><div class="target-tools examples"><span>관측 예시</span><button id="lunar-example" title="2022년 11월 8일 개기월식">월식 예시</button><button id="eclipse-example" title="2020년 6월 21일 용인 부분일식">일식 예시</button><button id="return-view" hidden>이전 관측으로</button></div><details class="note"><summary>관측 안내</summary><p>드래그하거나 방향키로 하늘을 둘러보세요. 기본 화면은 장노출입니다. 날짜를 지정할 때 천구 텍스처를 한 번 생성합니다. 이후 GPU가 같은 텍스처를 회전·투영하며 장노출은 최대 밝기로 합성합니다. 같은 궤적을 다시 지나도 밝기가 계속 증가하지 않습니다. 재생 시작부터 모든 별의 궤적이 쌓이며 2시간 제한은 없습니다. 장노출을 끄면 20초 노출 타임랩스로 전환합니다. 가까운 순서는 땅 → 태양·달 → 별 이름 → 별자리 → 별 → 별 없는 하늘입니다. 태양·달 원반은 잘 보이도록 계산된 겉보기 크기의 3배로 확대했습니다. 태양에는 눈부심 효과도 더했습니다. 지평선 부근의 태양 확대(최대 18%)는 시각적 연출이며 붉어짐과 약한 세로 압축을 표현했습니다. 태양·달 원반은 비슷한 겉보기 크기를 사용하며 달은 태양 앞에 배치합니다. 일식의 가림률은 실제 각크기로 계산하며 근접 시 표시 간격도 원반과 함께 확대합니다. 정밀 관측 예보용은 아닙니다. 2020-06-21 오후 부분일식, 2022-11-08 저녁 개기월식 예시 버튼을 사용할 수 있습니다. 월식은 지구의 본영·반영 원뿔과 달의 위치로 계산하며 붉은 색과 어두워지는 정도는 시각적 근사입니다. 관찰 시간은 선택일 낮 12시부터 다음 날 낮 12시까지입니다. 태양·달 위치와 일식 가림은 Astronomy Engine의 선택한 관측지 좌표로 계산하고 달의 위상은 SunCalc로 계산하며 표면 무늬는 시각적 근사입니다. 달은 낮은 고도에서 따뜻한 색과 감광을, 높은 고도에서 회백색을 띠며 낮에는 하늘빛에 대비가 낮아집니다. 밤하늘의 달빛은 위상·고도·월식 여부에 따라 약하게 반영합니다. 대기 효과는 시각적 근사입니다. 태양과 달은 지형에 가려집니다. 궤적을 선으로 그리지 않고 별 자체의 크기와 빛 번짐을 그대로 쌓습니다. 시점·날짜·노출 모드 변경, 시간 이동 시 누적 노출을 초기화합니다. 선택한 관측지에서 보이는 별 위치를 사용하며, 별빛 색과 하늘 밝기는 시각적 근사입니다. 배경은 별·입자 없는 청명한 하늘이며 태양 고도와 방향에 따라 노을과 여명이 변합니다. 땅은 독립된 최전방 레이어로 하늘의 모든 표시를 가립니다. 날짜와 태양 고도에 따라 황혼부터 새벽까지 밝기가 변합니다. 별자리 버튼은 88개 별자리의 연결선과 약칭을 표시합니다. 지평 좌표는 파란색 방위각·고도 격자(관측자 기준), 적도 좌표는 황금색 적경·적위 격자(천구 기준)입니다. 두 격자를 함께 표시할 수 있습니다.</p><span id="bearing"></span> | 별·별자리 자료: Hipparcos / D3-Celestial</details></div></section></main><div id="site-picker" hidden><input id="site" type="hidden" value="yongin"><div class="presets" role="group" aria-label="관측 도시"><button id="preset-yongin" aria-pressed="true">용인</button><button id="preset-quito" aria-pressed="false">키토</button><button id="preset-brisbane" aria-pressed="false">브리즈번</button></div><form id="city-form" class="target-tools"><label for="city-query">직접입력</label><input id="city-query" type="search" aria-label="도시 또는 국가 이름" placeholder="도시 또는 국가 (예: 서울, 프랑스)" required maxlength="80"><button>도시 검색</button><span id="city-status" role="status"></span><a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">도시 자료: GeoNames / Open-Meteo</a><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">국가·수도 자료: Countries (ODbL)</a></form></div>
+ </div><input id="time" type="range" min="0" max="1440" step="1" value="0" aria-label="관측 시각"><div class="ticks"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span><span>12:00 +1일</span></div><div class="bottom"><div class="dirs" aria-label="관측 방향"></div></div><div class="target-tools examples"><span>관측 예시</span><button id="lunar-example" title="2022년 11월 8일 개기월식">월식 예시</button><button id="eclipse-example" title="2020년 6월 21일 용인 부분일식">일식 예시</button><button id="total-example" title="2024년 4월 8일 댈러스 개기일식">개기일식 예시</button><button id="diamond-example" title="개기 직전 마지막 햇빛">다이아몬드 링 바로 보기</button><button id="return-view" hidden>이전 관측으로</button></div><details class="note"><summary>관측 안내</summary><p>드래그하거나 방향키로 하늘을 둘러보세요. 기본 화면은 장노출입니다. 날짜를 지정할 때 천구 텍스처를 한 번 생성합니다. 이후 GPU가 같은 텍스처를 회전·투영하며 장노출은 최대 밝기로 합성합니다. 같은 궤적을 다시 지나도 밝기가 계속 증가하지 않습니다. 재생 시작부터 모든 별의 궤적이 쌓이며 2시간 제한은 없습니다. 장노출을 끄면 20초 노출 타임랩스로 전환합니다. 가까운 순서는 땅 → 태양·달 → 별 이름 → 별자리 → 별 → 별 없는 하늘입니다. 태양·달 원반은 잘 보이도록 계산된 겉보기 크기의 4배로 확대했습니다. 태양에는 눈부심 효과도 더했습니다. 지평선 부근의 태양 확대(최대 18%)는 시각적 연출이며 붉어짐과 약한 세로 압축을 표현했습니다. 태양·달 원반은 비슷한 겉보기 크기를 사용하며 달은 태양 앞에 배치합니다. 일식의 가림률은 실제 각크기로 계산하며 근접 시 표시 간격도 원반과 함께 확대합니다. 정밀 관측 예보용은 아닙니다. 일식 예시는 달이 태양을 처음 가리는 시각에, 월식 예시는 달이 지구 본영에 처음 닿는 시각에 열립니다. 다이아몬드 링 바로 보기는 댈러스 개기일식의 개기 직전으로 이동합니다. 코로나·홍염·베일리의 구슬의 모양은 시각적 근사입니다. 월식은 지구의 본영·반영 원뿔과 달의 위치로 계산하며 붉은 색과 어두워지는 정도는 시각적 근사입니다. 관찰 시간은 선택일 낮 12시부터 다음 날 낮 12시까지입니다. 태양·달 위치와 일식 가림은 Astronomy Engine의 선택한 관측지 좌표로 계산하고 달의 위상은 SunCalc로 계산하며 표면 무늬는 시각적 근사입니다. 달은 낮은 고도에서 따뜻한 색과 감광을, 높은 고도에서 회백색을 띠며 낮에는 하늘빛에 대비가 낮아집니다. 밤하늘의 달빛은 위상·고도·월식 여부에 따라 약하게 반영합니다. 대기 효과는 시각적 근사입니다. 태양과 달은 지형에 가려집니다. 궤적을 선으로 그리지 않고 별 자체의 크기와 빛 번짐을 그대로 쌓습니다. 시점·날짜·노출 모드 변경, 시간 이동 시 누적 노출을 초기화합니다. 선택한 관측지에서 보이는 별 위치를 사용하며, 별빛 색과 하늘 밝기는 시각적 근사입니다. 배경은 별·입자 없는 청명한 하늘이며 태양 고도와 방향에 따라 노을과 여명이 변합니다. 땅은 독립된 최전방 레이어로 하늘의 모든 표시를 가립니다. 날짜와 태양 고도에 따라 황혼부터 새벽까지 밝기가 변합니다. 별자리 버튼은 88개 별자리의 연결선과 약칭을 표시합니다. 지평 좌표는 파란색 방위각·고도 격자(관측자 기준), 적도 좌표는 황금색 적경·적위 격자(천구 기준)입니다. 두 격자를 함께 표시할 수 있습니다. 망원경을 켜면 천체 찾기에서 선택한 대상을 추적하며, 슬라이더로 현재 시야를 2~8배 확대할 수 있습니다. 드래그나 방향키로 추적을 풀고 둘러볼 수 있습니다.</p><span id="bearing"></span> | 별·별자리 자료: Hipparcos / D3-Celestial · <a href="https://svs.gsfc.nasa.gov/4720/">달 표면: NASA Scientific Visualization Studio / LROC</a></details></div></section></main><div id="site-picker" hidden><input id="site" type="hidden" value="yongin"><div class="presets" role="group" aria-label="관측 도시"><button id="preset-yongin" aria-pressed="true">용인</button><button id="preset-quito" aria-pressed="false">키토</button><button id="preset-brisbane" aria-pressed="false">브리즈번</button></div><form id="city-form" class="target-tools"><label for="city-query">직접입력</label><input id="city-query" type="search" aria-label="도시 또는 국가 이름" placeholder="도시 또는 국가 (예: 서울, 프랑스)" required maxlength="80"><button>도시 검색</button><span id="city-status" role="status"></span><a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">도시 자료: GeoNames / Open-Meteo</a><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">국가·수도 자료: Countries (ODbL)</a></form></div>
 
+<script src="./lunar-albedo.js"></script>
 <script>
 /*
  MIT
@@ -496,6 +505,7 @@ const sites={
  quito:{name:'키토',country:'QUITO, ECUADOR',lat:-0.23,lon:-78.52,zone:'America/Guayaquil'},
  brisbane:{name:'브리즈번',country:'BRISBANE, AUSTRALIA',lat:-27.47,lon:153.03,zone:'Australia/Brisbane'}
 };
+sites.dallas={name:'댈러스',country:'Dallas, USA',lat:32.78,lon:-96.80,zone:'America/Chicago'};
 let site=sites.yongin;
 const rad=Math.PI/180,sin=Math.sin,cos=Math.cos;
 let lat=site.lat*rad,lon=site.lon;
@@ -552,6 +562,7 @@ const constellationCtx=constellationCanvas.getContext('2d'),nameCtx=nameCanvas.g
 const horizonGrid=el('horizon-grid'),horizonCtx=horizonGrid.getContext('2d');
 let horizonKey='';
 const groundCanvas=el('ground-layer'),groundCtx=groundCanvas.getContext('2d');
+const bodyDisplayScale=4;
 const sunCanvas=el('sun-layer'),sunCtx=sunCanvas.getContext('2d');let sunSpriteKey='';sunCanvas.width=sunCanvas.height=1;
 const moonCanvas=el('moon-layer'),moonCtx=moonCanvas.getContext('2d');let moonSpriteKey='';moonCanvas.width=moonCanvas.height=1;
 const horizonLetters=['N','E','S','W'].map(text=>{const label=document.createElement('span');label.className='horizon-letter';label.textContent=text;label.setAttribute('aria-hidden','true');label.hidden=true;document.querySelector('main').append(label);return label});
@@ -679,10 +690,134 @@ function createSkyRenderer(surface){
 const atmosphere=document.createElement('canvas');atmosphere.setAttribute('aria-hidden','true');atmosphere.style.pointerEvents='none';skyBackground.append(atmosphere);
 const atmosphereCtx=atmosphere.getContext('2d',{alpha:false});
 let atmosphereView='',atmosphereKey='',atmosphereTime=-Infinity,atmospherePixels,rayAlt,rayAz;
-function moonAtmosphere(alt,solarAlt){const height=clamp(alt/30,0,1);return {tint:[239,240*(.63+.37*height),236*(.32+.68*height)],transmission:.45+.55*height,day:clamp((solarAlt+9)/15,0,1)};}
-function drawAtmosphere({w,h,focal,yaw,pitch,solar,brightness,now,moon=null,moonFraction=0,lunarCoverage=0}){
- const view=[w,h,focal,yaw,pitch].join('/'),key=[view,Math.round(solar.alt*8),Math.round(solar.az*60),brightness,moon?Math.round(moon.alt*4):0,moon?Math.round(moon.az*30):0,Math.round(moonFraction*50),Math.round(lunarCoverage*50)].join('/');
- if(key===atmosphereKey)return;if(view===atmosphereView&&now-atmosphereTime<200)return;
+function moonAtmosphere(alt,solarAlt){
+ const height=clamp(alt/30,0,1),twilight=clamp((solarAlt+9)/9,0,1);
+ return {tint:[239,240*(.63+.37*height),236*(.32+.68*height)],
+  daylightTint:[248,240+10*height,229+25*height],transmission:.45+.55*height,
+  day:twilight*twilight*(3-2*twilight)};
+}
+// A continuous brightness field, cached once. This stylized corona is not an event map.
+let coronaTexture;
+const coronaExtent=4.8;
+function makeCoronaTexture(){
+ const texture=document.createElement('canvas');
+ const size=768;
+ texture.width=texture.height=size;
+ const c=texture.getContext('2d'),image=c.createImageData(size,size);
+ const streamers=[[.12,.28,1],[1.19,.17,.53],[2.65,.34,.92],[3.54,.14,.47],[4.38,.23,.71],[5.40,.19,.48]];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const px=(2*(x+.5)/size-1)*coronaExtent,py=(2*(y+.5)/size-1)*coronaExtent;
+  const radius=Math.hypot(px,py);
+  if(radius<.97||radius>=coronaExtent)continue;
+  const edge=Math.max(0,radius-1),angle=Math.atan2(py,px);
+  const opening=1-Math.exp(-edge*.8);
+  let plume=0;
+  for(const [axis,width,weight] of streamers){
+   // A broad fan at the limb converges into a curved, narrow streamer.
+   const turn=opening*.35*sin(axis+1.1),spread=width*(1-.78*opening);
+   const delta=angle-axis-turn,across=sin(delta)/spread;
+   const envelope=Math.exp((cos(delta)-1)/(spread*spread));
+   const strandAngle=across+.20*sin(3*across+2*axis)+.28*opening*sin(axis+across);
+   const strands=.72+.15*cos(9*strandAngle)+.09*cos(21*strandAngle+axis)+.04*cos(39*strandAngle);
+   plume+=weight*envelope*strands;
+  }
+  const bend=angle+.13*opening*sin(3*angle-.8);
+  const brushes=.55+.24*cos(43*bend+2*sin(9*bend))+.15*cos(71*bend)+.06*cos(107*bend);
+  const light=1.35*Math.exp(-edge*9)+(.38+.60*brushes)/(1+5*edge)**1.8
+   +1.45*plume/(1+1.9*edge)**1.8;
+  const taper=clamp((coronaExtent-radius)/1.2,0,1)*clamp((radius-.97)/.03,0,1);
+  const i=(y*size+x)*4;
+  const chromosphere=clamp(1-Math.abs(radius-1.017)/.023,0,1)
+   *(.23+.60*(.5+.5*cos(9*angle+.8*sin(21*angle)))**3);
+  image.data[i]=246;
+  image.data[i+1]=246-105*chromosphere;
+  image.data[i+2]=250-70*chromosphere;
+  image.data[i+3]=255*(1-Math.exp(-light*1.4))*taper;
+ }
+ c.putImageData(image,0,0);
+ c.translate(size/2,size/2);
+ const unit=size/(2*coronaExtent);
+ c.scale(unit,unit);
+ for(const [angle,height,width] of [[.46,.115,.085],[2.61,.072,.095],[4.43,.104,.065]]){
+  for(let strand=0;strand<4;strand++){
+   c.beginPath();
+   for(let i=0;i<=24;i++){
+    const t=i/24,arc=angle+width*(2*t-1);
+    const r=1.006+height*(.62+strand*.13)*sin(Math.PI*t)**.8*(1+.13*sin(8*t+strand));
+    const x=cos(arc)*r,y=sin(arc)*r;
+    if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+   }
+   c.strokeStyle=strand===1?'#ffc0c49c':'#fa5f80a8';
+   c.lineWidth=strand===1?.012:.008;
+   c.stroke();
+  }
+ }
+ return texture;
+}
+function drawCorona(c,center,r,strength){
+ coronaTexture??=makeCoronaTexture();
+ const extent=r*coronaExtent;
+ c.save();
+ c.globalAlpha=strength;
+ c.drawImage(coronaTexture,center-extent,center-extent,2*extent,2*extent);
+ c.restore();
+}
+function drawDiamond(c,x,y,r,diamond,angle,moonDistance,moonRadius){
+ // The last exposed photosphere has a compact white core and a faint optical halo.
+ const extent=r*(.28+.83*Math.sqrt(diamond));
+ const flare=c.createRadialGradient(x,y,0,x,y,extent);
+ for(const [stop,alpha] of [[0,1],[.060,1],[.12,.84],[.18,.46],[.36,.15],[.65,.04],[1,0]]){
+  flare.addColorStop(stop,'rgba(255,251,241,'+alpha*diamond+')');
+ }
+ c.fillStyle=flare;
+ c.fillRect(x-extent,y-extent,2*extent,2*extent);
+ // Aperture streaks share the camera orientation while the glint moves along the limb.
+ c.save();
+ c.translate(x,y);
+ c.globalCompositeOperation='screen';
+ c.globalAlpha=diamond**1.5;
+ for(const [tilt,length,width,color] of [[-.13,1.90,.045,'166,210,255'],[1.20,.80,.028,'255,227,191']]){
+  c.save();
+  c.rotate(tilt);
+  c.scale(r*length,r*width);
+  const streak=c.createRadialGradient(0,0,0,0,0,1);
+  streak.addColorStop(0,'white');
+  streak.addColorStop(.12,'rgba('+color+',.77)');
+  streak.addColorStop(.48,'rgba('+color+',.28)');
+  streak.addColorStop(1,'rgba('+color+',0)');
+  c.fillStyle=streak;
+  c.fillRect(-1,-1,2,2);
+  c.restore();
+ }
+ // Small lens reflections fall along the glint-to-disc axis.
+ for(const [distance,size,color] of [[.68,.075,'115,201,224'],[1.65,.115,'175,151,224']]){
+  const gx=-r*distance*cos(angle),gy=-r*distance*sin(angle),radius=r*size;
+  const ghost=c.createRadialGradient(gx,gy,0,gx,gy,radius);
+  ghost.addColorStop(0,'rgba('+color+',.06)');
+  ghost.addColorStop(.73,'rgba('+color+',.13)');
+  ghost.addColorStop(1,'rgba('+color+',0)');
+  c.fillStyle=ghost;
+  c.fillRect(gx-radius,gy-radius,2*radius,2*radius);
+ }
+ c.restore();
+ // The central valley stays exposed longest on each side of totality.
+ for(const [offset,relief,weight] of [[-.32,-.0026,.48],[-.18,-.0018,.62],[0,0,1],[.12,-.0021,.58],[.26,-.003,.42]]){
+  const exposed=Math.sqrt(1+moonDistance**2+2*moonDistance*cos(offset))-moonRadius+relief;
+  const opening=clamp(exposed/.003,0,1);
+  const intensity=diamond*weight*opening;
+  if(intensity<=0)continue;
+  const arc=angle+offset;
+  c.fillStyle='rgba(255,250,235,'+intensity+')';
+  c.beginPath();
+  c.ellipse(x+(cos(arc)-cos(angle))*r,y+(sin(arc)-sin(angle))*r,
+   Math.max(.35,r*.016*Math.sqrt(opening)),Math.max(.45,r*.039*weight*Math.sqrt(opening)),arc,0,2*Math.PI);
+  c.fill();
+ }
+}
+
+function drawAtmosphere({w,h,focal,yaw,pitch,solar,brightness,now,moon=null,moonFraction=0,lunarCoverage=0,eclipseDusk=0}){
+ const view=[w,h,focal,yaw,pitch].join('/'),key=[view,Math.round(solar.alt*8),Math.round(solar.az*60),brightness,moon?Math.round(moon.alt*4):0,moon?Math.round(moon.az*30):0,Math.round(moonFraction*50),Math.round(lunarCoverage*50),Math.round(eclipseDusk*50)].join('/');
+ if(key===atmosphereKey)return;if(playing&&view===atmosphereView&&now-atmosphereTime<200)return;
  if(view!==atmosphereView){
   atmosphere.width=256;atmosphere.height=Math.max(32,Math.round(256*h/w));
   // Bound background work even on extremely tall displays.
@@ -698,6 +833,7 @@ function drawAtmosphere({w,h,focal,yaw,pitch,solar,brightness,now,moon=null,moon
  }
  const strength=Math.exp(-(((solar.alt+2)/6)**2))*clamp((solar.alt+14)/5,0,1);
  const moonStrength=moon?Math.pow(moonFraction,1.8)*clamp(moon.alt/20,0,1)*clamp((-solar.alt-4)/14,0,1)*(1-.97*lunarCoverage):0;
+ const highSun=clamp(solar.alt/12,0,1);
  const pixels=atmospherePixels.data;
  const hasMoon=moonStrength>.001;
  const moonSin=hasMoon?sin(moon.alt*rad):0,moonCos=hasMoon?cos(moon.alt*rad):0;
@@ -717,10 +853,11 @@ function drawAtmosphere({w,h,focal,yaw,pitch,solar,brightness,now,moon=null,moon
    const separation=Math.acos(clamp(sin(a)*moonSin+cos(a)*moonCos*cos(rayAz[i]-moon.az),-1,1));
    lunarGlow=moonStrength*(.22+.78*Math.exp(-((separation/(18*rad))**2)));
   }
+  const dusk=eclipseDusk*Math.exp(-(((alt-2)/9)**2))*(.8+.2*cos(rayAz[i]-solar.az));
   const j=i*4;
-  pixels[j]=Math.round((38+66*horizon)*brightness+(165*warm+65*pink+5*lunarGlow));
-  pixels[j+1]=Math.round((67+60*horizon)*brightness+(69*warm+17*pink+8*lunarGlow));
-  pixels[j+2]=Math.round((105+50*horizon)*brightness+(13*warm+39*pink+13*lunarGlow));
+  pixels[j]=Math.round((38+42*highSun+66*horizon)*brightness+165*warm+65*pink+5*lunarGlow+105*dusk);
+  pixels[j+1]=Math.round((67+78*highSun+60*horizon)*brightness+69*warm+17*pink+8*lunarGlow+54*dusk);
+  pixels[j+2]=Math.round((105+98*highSun+50*horizon)*brightness+13*warm+39*pink+13*lunarGlow+30*dusk);
   pixels[j+3]=255;
  }
  atmosphereCtx.putImageData(atmospherePixels,0,0);atmosphereKey=key;atmosphereTime=now;
@@ -830,40 +967,157 @@ el('city-form').onsubmit=async event=>{
   if(!request.signal.aborted)cityStatus.textContent='도시를 검색할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.';
  }
 };
-let previousView;
-function showEclipseExample(day,minute,body){
+let previousView,eclipseExampleContact;
+let telescopeView=null;
+const telescopeMagnification=el('telescope-magnification');
+let zoomPreview=false,zoomIdleTimer,skyWidth,skyHeight;
+let lunarAlbedo,moonTexture;
+function loadMoonTexture(){
+ if(lunarAlbedo||typeof lunarAlbedoSource==='undefined')return;
+ lunarAlbedo=new Image();
+ lunarAlbedo.onload=()=>{
+  const map=document.createElement('canvas');
+  map.width=lunarAlbedo.naturalWidth;
+  map.height=lunarAlbedo.naturalHeight;
+  const ctx=map.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(lunarAlbedo,0,0);
+  moonTexture=ctx.getImageData(0,0,map.width,map.height);
+  invalidate();
+ };
+ lunarAlbedo.src=lunarAlbedoSource;
+}
+function telescopeZoom(){return telescopeView?Number(telescopeMagnification.value):1;}
+function updateFocal(){focal=Math.min(w*.82,h*.87)*telescopeZoom();}
+function resizeSky(){
+ if(!w||!h)return;
+ const scope=Boolean(telescopeView);
+ const side=2*Math.min(.44*w,.43*h);
+ skyWidth=scope?side:w;
+ skyHeight=scope?side:h;
+ const d=Math.min(devicePixelRatio,scope&&zoomPreview?1:2,Math.sqrt(4000000/(skyWidth*skyHeight)));
+ const width=Math.max(1,Math.floor(skyWidth*d)),height=Math.max(1,Math.floor(skyHeight*d));
+ if(canvas.width!==width)canvas.width=width;
+ if(canvas.height!==height)canvas.height=height;
+ canvas.classList.toggle('scope-crop',scope);
+ canvas.style.width=scope?skyWidth+'px':'';
+ canvas.style.height=scope?skyHeight+'px':'';
+}
+function updateZoomLabel(){
+ const label=Number(telescopeMagnification.value).toFixed(1)+'배';
+ telescopeMagnification.setAttribute('aria-valuetext',label);
+ el('telescope-zoom').querySelector('output').value=label;
+}
+function syncTelescope(){
+ const active=Boolean(telescopeView);
+ el('telescope').setAttribute('aria-pressed',String(active));
+ el('telescope-field').hidden=!active;
+ el('telescope-zoom').hidden=!active;
+ clearTimeout(zoomIdleTimer);
+ zoomPreview=false;
+ updateZoomLabel();
+ resizeSky();
+ el('telescope-target').hidden=!active;
+ updateFocal();
+ trailStart=minutes;
+ resetExposure();
+ invalidate();
+}
+el('telescope').onclick=()=>{
+ if(telescopeView){
+  const view=telescopeView;
+  telescopeView=null;
+  yaw=view.yaw;
+  pitch=view.pitch;
+  if(view.tracking)el('target').value=view.target;
+  setTracking(view.tracking);
+  el('bodies').setAttribute('aria-pressed',String(view.bodies));
+ }else{
+  telescopeView={yaw,pitch,tracking,target:el('target').value,bodies:on('bodies')};
+  el('trails').setAttribute('aria-pressed','false');
+  setTracking(true);
+  if(fold.getAttribute('aria-expanded')==='true')fold.onclick();
+ }
+ syncTelescope();
+};
+function finishZoom(){
+ clearTimeout(zoomIdleTimer);
+ if(!zoomPreview)return;
+ zoomPreview=false;
+ resizeSky();
+ invalidate();
+}
+telescopeMagnification.oninput=()=>{
+ if(!telescopeView)return;
+ zoomPreview=true;
+ updateZoomLabel();
+ updateFocal();
+ resizeSky();
+ invalidate();
+ clearTimeout(zoomIdleTimer);
+ zoomIdleTimer=setTimeout(finishZoom,150);
+};
+telescopeMagnification.onchange=finishZoom;
+function observationDateForInstant(instant){
+ const local=localISO(instant);
+ const day=local.slice(0,10);
+ // The slider spans local noon through the following noon.
+ return local.slice(11,13)<'12'
+  ?new Date(Date.parse(day+'T00:00:00Z')-dayMs).toISOString().slice(0,10):day;
+}
+function showEclipseExample(instant,body,siteKey='yongin',contactLabel=''){
  if(!previousView){
-  previousView={siteKey:el('site').value||'yongin',searched:sites.searched,date:date.value,minutes,yaw,pitch,playing,tracking,target:el('target').value,speed:el('speed').value,
+  previousView={siteKey:el('site').value||'yongin',searched:sites.searched,date:date.value,minutes,yaw,pitch,playing,tracking,target:el('target').value,speed:el('speed').value,telescopeView,magnification:telescopeMagnification.value,
    layers:Object.fromEntries(['trails','names','grid','equatorial','constellations','bodies'].map(id=>[id,on(id)]))};
  }
  citySearch?.abort();
  setPicker(false);
  el('return-view').hidden=false;
  stopTracking();
- selectSite('yongin');
- date.value=day;
- minutes=trailStart=minute;
+ selectSite(siteKey);
+ eclipseExampleContact=contactLabel?{instant,siteKey,label:contactLabel}:null;
+ date.value=observationDateForInstant(instant);
+ minutes=trailStart=(instant-localNoon())/60000;
  resetExposure();
+ el('target').value=body;
  const target=celestialState(observationTime())[body];
  yaw=target.az;
- pitch=target.alt*rad;
+ pitch=target.alt*rad-Math.atan(Math.min(innerHeight*.24,innerWidth*.45)/focal);
+ if(telescopeView)setTracking(true);
  el('bodies').setAttribute('aria-pressed','true');
  play(false);
  invalidate();
 }
 el('return-view').onclick=()=>{
  const v=previousView;if(!v)return;
- previousView=null;citySearch?.abort();setPicker(false);
+ previousView=null;eclipseExampleContact=null;citySearch?.abort();setPicker(false);
  if(v.siteKey==='searched')sites.searched=v.searched;
  selectSite(v.siteKey);
  date.value=v.date;minutes=trailStart=v.minutes;yaw=v.yaw;pitch=v.pitch;
  el('speed').value=v.speed;el('target').value=v.target;
+ telescopeView=v.telescopeView;
+ telescopeMagnification.value=v.magnification;
+ syncTelescope();
+ setTracking(v.tracking);
  for(const [id,enabled] of Object.entries(v.layers))el(id).setAttribute('aria-pressed',String(enabled));
- stopTracking();if(v.tracking)el('track').onclick();
  el('return-view').hidden=true;resetExposure();play(v.playing);invalidate();exposureNotice('이전 관측 복원');
 };
-el('lunar-example').onclick=()=>showEclipseExample('2022-11-08',479,'moon');
-el('eclipse-example').onclick=()=>showEclipseExample('2020-06-21',293,'sun');
+el('lunar-example').onclick=()=>{
+ const eclipse=Astronomy.SearchLunarEclipse(new Date('2022-11-08T00:00:00Z'));
+ // The Moon first visibly loses part of its disc at first umbral contact.
+ const start=eclipse.peak.date.getTime()-eclipse.sd_partial*60000;
+ showEclipseExample(start,'moon','yongin','월식 시작 · 본영 첫 접촉');
+};
+function showSolarEclipse(day,siteKey,diamond=false){
+ const {lat,lon}=sites[siteKey];
+ const observer=new Astronomy.Observer(lat,lon,0);
+ const eclipse=Astronomy.SearchLocalSolarEclipse(new Date(day+'T00:00:00Z'),observer);
+ const start=diamond?eclipse.total_begin.time.date.getTime()-6000:eclipse.partial_begin.time.date.getTime();
+ showEclipseExample(start,'sun',siteKey,diamond?'':'일식 시작 · 첫 접촉');
+}
+el('eclipse-example').onclick=()=>showSolarEclipse('2020-06-21','yongin');
+el('total-example').onclick=()=>showSolarEclipse('2024-04-08','dallas');
+el('diamond-example').onclick=()=>showSolarEclipse('2024-04-08','dallas',true);
+el('speed').onchange=invalidate;
 el('play').onclick=()=>{if(editingClock)clockEdit.blur();if(!playing&&minutes>=observingDay().duration){minutes=0;trailStart=0;resetExposure();}play(!playing);invalidate()};
 slider.oninput=()=>{exposureNotice('시각 변경');resetExposure();minutes=Number(slider.value);trailStart=minutes;play(false);invalidate()};
 date.onchange=()=>{if(!date.value||!date.validity.valid)date.value=localISO(Date.now()).slice(0,10);minutes=Math.min(minutes,observingDay().duration);trailStart=minutes;invalidate()};
@@ -875,9 +1129,18 @@ function targetPosition(){
  return {az:Math.atan2(-s.cd*sin(sid-s.a),cos(lat)*s.sd-sin(lat)*k),alt:Math.asin(clamp(u,-1,1))};
 }
 function pointAtTarget(){const p=targetPosition();yaw=p.az;pitch=clamp(p.alt,-89*rad,89*rad);el('tracking-status').textContent=(tracking?'추적 중':'선택한 천체로 이동')+(p.alt<0?' · 현재 지평선 아래':'');}
-function stopTracking(){tracking=false;el('track').setAttribute('aria-pressed','false');el('track').textContent='추적 시작';el('tracking-status').textContent='';}
+function setTracking(enabled){
+ tracking=enabled;
+ el('track').setAttribute('aria-pressed',String(enabled));
+ el('track').textContent=enabled?'추적 해제':'추적 시작';
+ if(enabled){
+  if(el('target').value!=='polaris')el('bodies').setAttribute('aria-pressed','true');
+  pointAtTarget();
+ }else el('tracking-status').textContent='';
+}
+function stopTracking(){setTracking(false);}
 el('find').onclick=()=>{if(el('target').value!=='polaris')el('bodies').setAttribute('aria-pressed','true');pointAtTarget();invalidate()};
-el('track').onclick=()=>{if(tracking)stopTracking();else{tracking=true;el('track').setAttribute('aria-pressed','true');el('track').textContent='추적 해제';if(el('target').value!=='polaris')el('bodies').setAttribute('aria-pressed','true');pointAtTarget()}invalidate()};
+el('track').onclick=()=>{setTracking(!tracking);invalidate();};
 el('target').onchange=()=>{if(tracking)pointAtTarget();invalidate()};
 const clockEdit=el('clock-edit');
 let editingClock=false,clockChanged=false;
@@ -911,14 +1174,13 @@ clockEdit.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clockEdit.blur()}
 
 let drag;canvas.onpointerdown=e=>{stopTracking();drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
 canvas.onpointermove=e=>{if(!drag)return;exposureNotice('시점 변경');yaw-=(e.clientX-drag[0])/focal;pitch=clamp(pitch+(e.clientY-drag[1])/focal,-5*rad,89*rad);drag=[e.clientX,e.clientY];invalidate()};canvas.onlostpointercapture=()=>drag=null;
-canvas.onkeydown=e=>{let delta={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(delta){e.preventDefault();exposureNotice('시점 변경');stopTracking();yaw+=delta[0]*rad;pitch=clamp(pitch+delta[1]*rad,-5*rad,89*rad);invalidate()}};
+canvas.onkeydown=e=>{let delta={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(delta){e.preventDefault();exposureNotice('시점 변경');stopTracking();yaw+=delta[0]*rad/telescopeZoom();pitch=clamp(pitch+delta[1]*rad/telescopeZoom(),-5*rad,89*rad);invalidate()}};
 new ResizeObserver(()=>{
- w=canvas.clientWidth;h=canvas.clientHeight;if(!w||!h)return;
+ w=document.documentElement.clientWidth;h=document.documentElement.clientHeight;if(!w||!h)return;
  // Prioritize the photographic star layer; keep overlays at lower resolution.
  const d=Math.min(devicePixelRatio,2,Math.sqrt(4000000/(w*h)));renderScale=d;
  const overlayScale=Math.min(devicePixelRatio,1.25,Math.sqrt(1000000/(w*h)));
- canvas.width=Math.floor(w*d);
- canvas.height=Math.floor(h*d);
+ resizeSky();
  for(const [surface,context] of [[constellationCanvas,constellationCtx],[nameCanvas,nameCtx],[groundCanvas,groundCtx]]){
   surface.width=Math.floor(w*overlayScale);
   surface.height=Math.floor(h*overlayScale);
@@ -926,10 +1188,16 @@ new ResizeObserver(()=>{
  }
  
  for(const key in layerState)layerState[key]='';
- focal=Math.min(w*.82,h*.87);allocateLayer(constellationCanvas,constellationCtx,on("constellations"));allocateLayer(nameCanvas,nameCtx,on("names")||on("equatorial"));invalidate();
-}).observe(canvas);
+ updateFocal();allocateLayer(constellationCanvas,constellationCtx,on("constellations"));allocateLayer(nameCanvas,nameCtx,on("names")||on("equatorial"));invalidate();
+}).observe(el('sky-background'));
 function draw(now=Date.now()){
  if(tracking)pointAtTarget();
+ if(telescopeView){
+  const target=el('target').selectedOptions[0].textContent;
+  const message=tracking?target+(pitch<0?' · 지평선 아래':' 추적 중'):'수동 조작';
+  const status=el('telescope-target');
+  if(status.textContent!==message)status.textContent=message;
+ }
  const millis=observationTime(),iso=localISO(millis);
  if(!editingClock && clockEdit.value!==iso.slice(11,19))clockEdit.value=iso.slice(11,19);el('clock').textContent=iso.slice(11,19);el('stamp').textContent=iso.slice(0,10).replaceAll('-',' / ');slider.value=Math.floor(minutes);slider.setAttribute('aria-valuetext',iso.slice(11,16));
  const deg=((Math.round(yaw/rad)%360)+360)%360;
@@ -942,89 +1210,152 @@ function draw(now=Date.now()){
  function point(s,ha){if(s.nodeId!==undefined&&projectedNodes[s.nodeId]!==undefined)return projectedNodes[s.nodeId];const ch=s.ca===undefined?cos(ha):frameCos*s.ca+frameSin*s.sa,sh=s.sa===undefined?sin(ha):frameSin*s.ca-frameCos*s.sa,k=s.cd*ch,u=sl*s.sd+cl*k,p=u>0?project(-s.cd*sh,cl*s.sd-sl*k,u):null;if(s.nodeId!==undefined)projectedNodes[s.nodeId]=p;return p;}
  function visible(p,margin=16){return p&&p[0]>-margin&&p[0]<w+margin&&p[1]>-margin&&p[1]<h+margin}
  function path(c,points,color,width=1){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const p of points)if(p){minX=Math.min(minX,p[0]);minY=Math.min(minY,p[1]);maxX=Math.max(maxX,p[0]);maxY=Math.max(maxY,p[1])}if(maxX<0||minX>w||maxY<0||minY>h)return;c.beginPath();let pen=false,prev=null;for(const p of points){if(!p||prev&&Math.hypot(p[0]-prev[0],p[1]-prev[1])>w*.5){pen=false;prev=p;continue}if(pen)c.lineTo(...p);else c.moveTo(...p);pen=true;prev=p}c.strokeStyle=color;c.lineWidth=width;c.stroke()}
- const bodies=celestialState(millis),eclipseFraction=bodies.coverage,solar=bodies.sun,twilight=clamp((solar.alt+18)/22,0,1),night=Math.max(1-twilight,.85*eclipseFraction**10),depth=clamp((-solar.alt-18)/40,0,1);
- const viewKey=[w,h,yaw,pitch,renderScale,date.value,lat,lon].join('/');
+ const bodies=celestialState(millis),eclipseFraction=bodies.coverage,solar=bodies.sun;
+ const totality=eclipseFraction>0&&bodies.separation+solar.radius<=bodies.moon.radius;
+ const contactGap=(bodies.separation+solar.radius-bodies.moon.radius)/solar.radius;
+ const diamondWindow=solar.alt>0&&bodies.moon.radius>solar.radius&&contactGap>0&&contactGap<.012;
+ // The isolated glint is clearest shortly before the last photospheric light is covered.
+ const flarePhase=clamp(Math.min(contactGap/.0028,(.012-contactGap)/.0045),0,1);
+ const diamondStrength=diamondWindow?flarePhase*flarePhase*(3-2*flarePhase):0;
+ const eclipseDarkness=eclipseFraction**20;
+ const twilight=clamp((solar.alt+18)/22,0,1),night=Math.max(1-twilight,.85*eclipseDarkness),depth=clamp((-solar.alt-18)/40,0,1);
+ const viewKey=[w,h,focal,yaw,pitch,renderScale,date.value,lat,lon].join('/');
  // Backmost layer: starless, cloudless, fixed-color sky; only luminance varies.
- const brightness=Math.round((.10+.865*twilight+.035*(1-depth))*(1-.92*eclipseFraction**3)*150)/150;
+ const brightness=Math.round((.10+.865*twilight+.035*(1-depth))*(.08+.92*Math.sqrt(1-eclipseFraction))*150)/150;
  const illuminationForSky=SunCalc.getMoonIllumination(new Date(millis));
- drawAtmosphere({w,h,focal,yaw,pitch,solar,brightness,now,moon:bodies.moon,moonFraction:illuminationForSky.fraction,lunarCoverage:bodies.lunar.coverage});
+ drawAtmosphere({w,h,focal,yaw,pitch,solar,brightness,now,moon:bodies.moon,moonFraction:illuminationForSky.fraction,lunarCoverage:bodies.lunar.coverage,eclipseDusk:eclipseFraction**90});
  for(let i=0;i<4;i++){
   const az=i*Math.PI/2,p=project(sin(az),cos(az),0),label=horizonLetters[i];
   const shown=p&&p[0]>12&&p[0]<w-12&&p[1]>20&&p[1]<h;
   label.hidden=!shown;if(shown){label.style.left=p[0]+'px';label.style.top=p[1]+'px'}
  }
  const showPaths=on('trails'),showNames=on('names'),showConstellations=on('constellations'),showGrid=on('grid'),showEquatorial=on('equatorial'),showBodies=on('bodies');
- el('eclipse-status').textContent=eclipseFraction>.001?(eclipseFraction>.999?'개기일식':bodies.separation+ bodies.moon.radius<solar.radius?'금환일식':'부분일식')+' · 가림 '+(eclipseFraction*100).toFixed(1)+'% | ':'';
+ el('eclipse-status').textContent=eclipseFraction>.001?(totality?'개기일식':diamondWindow?'다이아몬드 링':bodies.separation+ bodies.moon.radius<solar.radius?'금환일식':'부분일식')+' · 가림 '+(!totality&&eclipseFraction>.999?'99.9% 초과':(eclipseFraction*100).toFixed(1)+'%')+' | ':'';
  if(bodies.moon.alt>0&&bodies.lunar.penCoverage>.001)el('eclipse-status').textContent=(bodies.lunar.coverage>.999?'개기월식':bodies.lunar.coverage>.001?'부분월식':'반영월식')+' · 본영 가림 '+(bodies.lunar.coverage*100).toFixed(1)+'% | ';
+ if(eclipseExampleContact?.siteKey===el('site').value&&Math.abs(millis-eclipseExampleContact.instant)<1000){
+  el('eclipse-status').textContent=eclipseExampleContact.label+' | ';
+ }
  const exposure=showPaths?Math.max(0,minutes-trailStart):1/3;
- el('capture').textContent=(showPaths?'STAR TRAILS · '+Math.floor(exposure)+' min':'20s · f/2.8 · ISO 1600')+' · '+el('speed').value+'× · '+(solar.alt>-6?'박명':solar.alt>-18?'여명 / 황혼':'밤');
- skyRenderer.draw({date:date.value,key:[viewKey,showPaths,el("time").dataset.reset||0].join('/'),w,h,focal,yaw,pitch,sid,night,trails:showPaths,minutes,equatorial:showEquatorial});
+ el('capture').textContent=(showPaths?'STAR TRAILS · '+Math.floor(exposure)+' min':'20s · f/2.8 · ISO 1600')+' · x'+el('speed').value+' · '+(totality?'개기 중':solar.alt>=0?'낮':solar.alt>-6?'박명':solar.alt>-18?'여명 / 황혼':'밤');
+ skyRenderer.draw({date:date.value,key:[viewKey,showPaths,el("time").dataset.reset||0].join('/'),w:skyWidth,h:skyHeight,focal,yaw,pitch,sid,night,trails:showPaths,minutes,equatorial:showEquatorial});
  allocateLayer(constellationCanvas,constellationCtx,showConstellations);allocateLayer(nameCanvas,nameCtx,showNames||showEquatorial);
  // Small local sprite: Sun sits behind the ground, without a full-screen backing store.
  const sunAltitude=solar.alt*rad,sunPoint=project(sin(solar.az)*cos(sunAltitude),cos(solar.az)*cos(sunAltitude),sin(sunAltitude));
- const horizonScale=eclipseFraction>0?1:1+.18*Math.exp(-((solar.alt/4)**2));
- const sunRadius=3*Math.max(1.2,focal*Math.tan(solar.radius))*horizonScale,sunGlow=Math.min(320,Math.max(150,sunRadius*15));
+ const nearConjunction=clamp(2-bodies.separation/rad,0,1);
+ const horizonScale=1+.18*(1-nearConjunction)*Math.exp(-((solar.alt/4)**2));
+ const sunRadius=bodyDisplayScale*Math.max(1.2,focal*Math.tan(solar.radius))*horizonScale;
+ const illumination=illuminationForSky;
+ const maz=bodies.moon.az,ma=bodies.moon.alt*rad,mv=[sin(maz)*cos(ma),cos(maz)*cos(ma),sin(ma)];
+ let mp=project(...mv);
+ const normalMoonRadius=bodyDisplayScale*Math.max(1.2,focal*Math.tan(bodies.moon.radius));
+ const eclipseMoonRadius=sunRadius*bodies.moon.radius/solar.radius;
+ const mr=normalMoonRadius+(eclipseMoonRadius-normalMoonRadius)*nearConjunction;
+ // Magnify relative separation with the discs near conjunction, keeping real eclipse contact geometry.
+ if(mp&&sunPoint&&bodies.separation<4*rad){
+  const dx=mp[0]-sunPoint[0],dy=mp[1]-sunPoint[1],projected=Math.hypot(dx,dy);
+  const zoom=1+(bodyDisplayScale-1)*clamp((4-bodies.separation/rad)/2,0,1);
+  const eclipseDistance=sunRadius*bodies.separation/solar.radius;
+  const adjusted=projected*zoom*(1-nearConjunction)+eclipseDistance*nearConjunction;
+  if(projected>0)mp=[sunPoint[0]+dx*adjusted/projected,sunPoint[1]+dy*adjusted/projected];
+ }
+ const coronaPhase=solar.alt>0&&bodies.moon.radius>solar.radius&&eclipseFraction>0
+  ?clamp(1-contactGap/.105,0,1):0;
+ const coronaStrength=coronaPhase*coronaPhase*(3-2*coronaPhase);
+ const diamondAngle=sunPoint&&mp?Math.atan2(sunPoint[1]-mp[1],sunPoint[0]-mp[0]):0;
+ const sunGlow=Math.max(coronaStrength>0?sunRadius*5:0,Math.min(320,Math.max(150,sunRadius*15)));
  const sunVisible=showBodies&&solar.alt> -2&&sunPoint&&sunPoint[0]>-sunGlow&&sunPoint[0]<w+sunGlow&&sunPoint[1]>-sunGlow&&sunPoint[1]<h+sunGlow;
  sunCanvas.hidden=!sunVisible;
  if(sunVisible){
-  const extent=Math.ceil(sunGlow),side=extent*2,d=Math.min(devicePixelRatio,1.25),key=[side,Math.round(solar.alt*4),Math.round(eclipseFraction*200),d].join('/');
+  const extent=Math.ceil(sunGlow),side=extent*2,d=Math.min(devicePixelRatio,telescopeView?(zoomPreview?1:2):1.25,1400/side),key=[side,Math.round(sunRadius*10),Math.round(nearConjunction*20),Math.round(solar.alt*4),Math.round(eclipseFraction*200),totality,Math.round(coronaStrength*255),d].join('/');
   if(sunSpriteKey!==key){
    sunCanvas.width=Math.ceil(side*d);sunCanvas.height=Math.ceil(side*d);sunCtx.setTransform(d,0,0,d,0,0);
    sunCanvas.style.width=side+'px';sunCanvas.style.height=side+'px';
-   const warmth=clamp(solar.alt/8,0,1),green=Math.round(95+160*warmth),blue=Math.round(20+235*warmth),glare=(.35+.65*warmth)*Math.max(.015,(1-eclipseFraction)**1.5);
+   const warmth=clamp(solar.alt/8,0,1),green=Math.round(95+160*warmth),blue=Math.round(20+235*warmth),glare=(.35+.65*warmth)*(1-eclipseFraction)**1.5;
    const glow=sunCtx.createRadialGradient(extent,extent,sunRadius,extent,extent,extent);
    for(const [stop,alpha]of [[0,.98],[.025,.93],[.08,.62],[.22,.26],[.55,.065],[1,0]])glow.addColorStop(stop,'rgba(255,'+green+','+blue+','+(alpha*glare)+')');
    sunCtx.fillStyle=glow;sunCtx.fillRect(0,0,side,side);
-   sunCtx.fillStyle='rgb(255,'+Math.min(255,green+18)+','+Math.min(255,blue+15)+')';sunCtx.beginPath();sunCtx.ellipse(extent,extent,sunRadius,sunRadius*(.90+.10*warmth),0,0,Math.PI*2);sunCtx.fill();sunSpriteKey=key;
+   if(coronaStrength>0)drawCorona(sunCtx,extent,sunRadius,coronaStrength);
+   if(!totality){
+    const surface=sunCtx.createRadialGradient(extent,extent,0,extent,extent,sunRadius);
+    for(const [stop,level] of [[0,1],[.72,.99],[.94,.965],[1,.93]]){
+     surface.addColorStop(stop,'rgb('+Math.round(255*level)+','+Math.round(green*level)+','+Math.round(blue*level)+')');
+    }
+    sunCtx.fillStyle=surface;
+    sunCtx.beginPath();sunCtx.ellipse(extent,extent,sunRadius,sunRadius*(1-.10*(1-warmth)*(1-nearConjunction)),0,0,Math.PI*2);sunCtx.fill();
+   }
+   sunSpriteKey=key;
   }
   sunCanvas.style.left=(sunPoint[0]-Math.ceil(sunGlow))+'px';sunCanvas.style.top=(sunPoint[1]-Math.ceil(sunGlow))+'px';
  }else if(sunCanvas.width!==1){sunCanvas.width=sunCanvas.height=1;sunSpriteKey=''}
 
- const illumination=illuminationForSky;
- const maz=bodies.moon.az,ma=bodies.moon.alt*rad,mv=[sin(maz)*cos(ma),cos(maz)*cos(ma),sin(ma)];
- let mp=project(...mv);const mr=3*Math.max(1.2,focal*Math.tan(bodies.moon.radius));
- // Magnify relative separation with the discs near conjunction, keeping real eclipse contact geometry.
- if(mp&&sunPoint&&bodies.separation<4*rad){const zoom=1+2*clamp((4-bodies.separation/rad)/2,0,1);mp=[sunPoint[0]+(mp[0]-sunPoint[0])*zoom,sunPoint[1]+(mp[1]-sunPoint[1])*zoom]}
  const moonVisible=showBodies&&ma> -1*rad&&mp&&mp[0]>-mr*4&&mp[0]<w+mr*4&&mp[1]>-mr*4&&mp[1]<h+mr*4;
  moonCanvas.hidden=!moonVisible;
  if(moonVisible){
-  const extent=Math.ceil(mr*3),side=extent*2,d=Math.min(devicePixelRatio,2),key=[side,Math.round(illumination.fraction*200),Math.round(eclipseFraction*200),Math.round(bodies.lunar.coverage*200),Math.round(bodies.lunar.penCoverage*200),Math.round(bodies.lunar.offset/20),Math.round(ma/rad*4),Math.round(solar.alt*4),Math.round(brightness*100),Math.round(maz*50),Math.round(pitch*50),Math.round(yaw*50),d].join('/');
+  const useLunarPhoto=eclipseFraction===0;
+  if(useLunarPhoto)loadMoonTexture();
+  const map=useLunarPhoto?moonTexture:null;
+  const extent=Math.ceil(mr*3),side=extent*2,d=Math.min(devicePixelRatio,zoomPreview?1:2,1200/side),key=[side,zoomPreview,Boolean(map),Math.round(mr*10),Math.round(illumination.fraction*200),atmosphereKey,Math.round(mp[0]*atmosphere.width/w),Math.round(mp[1]*atmosphere.height/h),Math.round(eclipseFraction*200),Math.round(bodies.lunar.coverage*200),Math.round(bodies.lunar.penCoverage*200),Math.round(bodies.lunar.offset/20),Math.round(ma/rad*4),Math.round(solar.alt*4),Math.round(brightness*100),Math.round(maz*50),Math.round(pitch*50),Math.round(yaw*50),Math.round(diamondStrength*40),diamondStrength>0?Math.round(diamondAngle*50):0,diamondStrength>0?Math.round(contactGap*2000):0,d].join('/');
   if(key!==moonSpriteKey){
    moonCanvas.width=moonCanvas.height=Math.ceil(side*d);moonCanvas.style.width=side+'px';moonCanvas.style.height=side+'px';
-   const c=moonCtx;c.setTransform(d,0,0,d,0,0);const glow=c.createRadialGradient(extent,extent,mr,extent,extent,extent);
-   glow.addColorStop(0,'rgba(218,231,255,'+(.08*illumination.fraction*(1-.97*bodies.lunar.coverage))+')');glow.addColorStop(1,'rgba(218,231,255,0)');c.fillStyle=glow;c.fillRect(0,0,side,side);
+   const c=moonCtx;c.setTransform(d,0,0,d,0,0);
+   const atmosphereColor=moonAtmosphere(ma/rad,solar.alt);
+   const halo=.08*illumination.fraction*(1-.97*bodies.lunar.coverage)*(1-atmosphereColor.day);
+   if(halo>0){
+    const glow=c.createRadialGradient(extent,extent,mr,extent,extent,extent);
+    glow.addColorStop(0,'rgba(218,231,255,'+halo+')');glow.addColorStop(1,'rgba(218,231,255,0)');
+    c.fillStyle=glow;c.fillRect(0,0,side,side);
+   }
    const sa=solar.az,sh=solar.alt*rad,sv=[sin(sa)*cos(sh),cos(sa)*cos(sh),sin(sh)];
    const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],right=[cos(yaw),-sin(yaw),0],along=dot(right,mv);let rt=right.map((v,i)=>v-along*mv[i]);const length=Math.hypot(...rt);rt=rt.map(v=>v/length);
    const up=[rt[1]*mv[2]-rt[2]*mv[1],rt[2]*mv[0]-rt[0]*mv[2],rt[0]*mv[1]-rt[1]*mv[0]],light=[dot(sv,rt),dot(sv,up),-dot(sv,mv)];
    const shadow=bodies.lunar,shadowPoint=project(sin(shadow.az)*cos(shadow.alt*rad),cos(shadow.az)*cos(shadow.alt*rad),sin(shadow.alt*rad));
-   const shadowX=shadowPoint&&mp?(shadowPoint[0]-mp[0])*3/mr:1e6,shadowY=shadowPoint&&mp?-(shadowPoint[1]-mp[1])*3/mr:1e6;
-   const atmosphereColor=moonAtmosphere(ma/rad,solar.alt);
-   let background=[38,67,105].map(v=>v*brightness);
-   if(atmospherePixels&&mp){const bx=clamp(Math.floor(mp[0]/w*atmosphere.width),0,atmosphere.width-1),by=clamp(Math.floor(mp[1]/h*atmosphere.height),0,atmosphere.height-1),j=(by*atmosphere.width+bx)*4;background=[atmospherePixels.data[j],atmospherePixels.data[j+1],atmospherePixels.data[j+2]];}
-   const n=48,disc=document.createElement('canvas');disc.width=disc.height=n;const dc=disc.getContext('2d'),pixels=dc.createImageData(n,n);
+   const shadowX=shadowPoint&&mp?(shadowPoint[0]-mp[0])*bodyDisplayScale/mr:1e6,shadowY=shadowPoint&&mp?-(shadowPoint[1]-mp[1])*bodyDisplayScale/mr:1e6;
+   const umbraRadius=shadow.umbra/1737.4,penumbraRadius=shadow.penumbra/1737.4;
+   const solarShadowRadius=(penumbraRadius-umbraRadius)/2,earthShadowRadius=(penumbraRadius+umbraRadius)/2;
+   const shadowCore=[.21,.045,.018],shadowRim=[.32,.135,.055];
+   const pole=[0,cos(lat),sin(lat)],northX=dot(pole,rt),northY=dot(pole,up),northLength=Math.hypot(northX,northY)||1;
+   const n=telescopeView&&!zoomPreview?clamp(Math.ceil(mr*2*d/16)*16,96,256):mr>24&&!zoomPreview?96:48,disc=document.createElement('canvas');disc.width=disc.height=n;const dc=disc.getContext('2d'),pixels=dc.createImageData(n,n);
    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const nx=(x+.5)/n*2-1,ny=1-(y+.5)/n*2,r2=nx*nx+ny*ny;if(r2>1)continue;
     const z=Math.sqrt(1-r2),lighting=Math.max(0,nx*light[0]+ny*light[1]+z*light[2]);
-    const texture=.92+.04*sin(nx*19+sin(ny*11))+.04*cos(ny*23+nx*9),value=eclipseFraction>0?0:(.025+.975*Math.pow(lighting,.42))*texture,i=(y*n+x)*4;
-    const shadowDistance=Math.hypot(nx-shadowX,ny-shadowY),ur=shadow.umbra/1737.4,pr=shadow.penumbra/1737.4;
-     const pen=pr>0?clamp((pr-shadowDistance)/Math.max(.1,pr-ur),0,1):0,um=ur>0?clamp((ur-shadowDistance)/.10+.5,0,1):0;
-     const dim=1-.55*pen;
-     for(let channel=0;channel<3;channel++){
-      const tint=atmosphereColor.tint[channel],shadowTone=[.23,.055,.025][channel];
-      const reflected=tint*value*(dim*(1-um)+shadowTone*um)*atmosphereColor.transmission;
-      // Daylight scatters in front of the whole disc; the unlit side blends into the sky.
-      const day=atmosphereColor.day,lit=Math.pow(lighting,.42);
-      const daylight=background[channel]+reflected*.55*lit;
-      pixels.data[i+channel]=Math.round(clamp(reflected*(1-day)+daylight*day,0,255));
-     }pixels.data[i+3]=255*Math.min(1,(1-r2)*30);
-   }dc.putImageData(pixels,0,0);c.drawImage(disc,extent-mr,extent-mr,mr*2,mr*2);moonSpriteKey=key;
+    let texture=1;
+    if(map){
+     // The near-side map follows celestial north; raster shading still uses the live Sun and Earth shadow.
+     const east=(nx*northY-ny*northX)/northLength,north=(nx*northX+ny*northY)/northLength;
+     const tx=Math.floor((.5+Math.atan2(east,z)/(2*Math.PI))*map.width);
+     const ty=Math.min(map.height-1,Math.floor((.5-Math.asin(clamp(north,-1,1))/Math.PI)*map.height));
+     texture=.50+.61*map.data[(ty*map.width+tx)*4]/255;
+    }
+    const lit=Math.pow(lighting,.42),i=(y*n+x)*4;
+    const value=(.025+.975*lit)*texture;
+    const shadowDistance=Math.hypot(nx-shadowX,ny-shadowY);
+    const directLight=solarShadowRadius>0?1-circleCoverage(solarShadowRadius,earthShadowRadius,shadowDistance):1;
+    const copper=clamp((shadowDistance-umbraRadius+.9)/.9,0,1);
+
+    // Foreground air remains visible across the entire opaque lunar disc.
+    const sx=clamp(Math.floor((mp[0]+nx*mr)*atmosphere.width/w),0,atmosphere.width-1);
+    const sy=clamp(Math.floor((mp[1]-ny*mr)*atmosphere.height/h),0,atmosphere.height-1);
+    const skyIndex=4*(sy*atmosphere.width+sx),day=atmosphereColor.day;
+    const daylight=day*.68*Math.pow(lighting,.58)*texture*directLight*atmosphereColor.transmission;
+    for(let channel=0;channel<3;channel++){
+     const sky=atmospherePixels.data[skyIndex+channel]*.93;
+     const scattered=shadowCore[channel]+shadowRim[channel]*copper;
+     const reflected=atmosphereColor.tint[channel]*value*(directLight+scattered*(1-directLight))*atmosphereColor.transmission;
+     pixels.data[i+channel]=day*sky+daylight*(atmosphereColor.daylightTint[channel]-sky)+(1-day)*reflected;
+    }
+    pixels.data[i+3]=255*clamp((1-Math.sqrt(r2))*n/2,0,1);
+   }dc.putImageData(pixels,0,0);c.drawImage(disc,extent-mr,extent-mr,mr*2,mr*2);
+   if(diamondStrength>0&&sunPoint)drawDiamond(c,extent+sunPoint[0]-mp[0]+cos(diamondAngle)*sunRadius,
+    extent+sunPoint[1]-mp[1]+sin(diamondAngle)*sunRadius,sunRadius,diamondStrength,diamondAngle,
+    bodies.separation/solar.radius,bodies.moon.radius/solar.radius);
+   moonSpriteKey=key;
   }
   moonCanvas.style.left=(mp[0]-extent)+'px';moonCanvas.style.top=(mp[1]-extent)+'px';
  }else if(moonCanvas.width!==1){moonCanvas.width=moonCanvas.height=1;moonSpriteKey=''}
 
  // Opaque foreground occludes names, constellations, stars, and sky together.
  // Terrain is fixed in world azimuth and only recomputed when the camera changes.
- const groundKey=[w,h,yaw,pitch,renderScale].join('/');
+ const groundKey=[w,h,focal,yaw,pitch,renderScale].join('/');
  if(layerState.ground!==groundKey){
   const c=groundCtx;c.clearRect(0,0,w,h);
   function ridge(az,layer){return (2.3+layer*1.1+(1.2*sin(az*3+.4)+.7*sin(az*7+1.2)+.3*sin(az*19))*(.55+layer*.2))*rad}
@@ -1062,7 +1393,7 @@ function draw(now=Date.now()){
  // Names sit behind the opaque ground layer: named stars only, independent of the full star catalog.
  horizonGrid.hidden=!showGrid;
  allocateLayer(horizonGrid,horizonCtx,showGrid);
- const gridKey=[w,h,horizonGrid.width,horizonGrid.height,yaw,pitch].join('/');
+ const gridKey=[w,h,focal,horizonGrid.width,horizonGrid.height,yaw,pitch].join('/');
  if(!showGrid)horizonKey='';
  else if(horizonKey!==gridKey){
   horizonCtx.clearRect(0,0,w,h);
