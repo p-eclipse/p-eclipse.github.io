@@ -763,42 +763,32 @@ function drawCorona(c,center,r,strength){
  c.restore();
 }
 function drawDiamond(c,x,y,r,diamond,angle,moonDistance,moonRadius){
- // The last exposed photosphere has a compact white core and a faint optical halo.
- const extent=r*(.28+.83*Math.sqrt(diamond));
- const flare=c.createRadialGradient(x,y,0,x,y,extent);
- for(const [stop,alpha] of [[0,1],[.060,1],[.12,.84],[.18,.46],[.36,.15],[.65,.04],[1,0]]){
-  flare.addColorStop(stop,'rgba(255,251,241,'+alpha*diamond+')');
- }
- c.fillStyle=flare;
- c.fillRect(x-extent,y-extent,2*extent,2*extent);
- // Aperture streaks share the camera orientation while the glint moves along the limb.
  c.save();
  c.translate(x,y);
+ c.globalAlpha=diamond;
  c.globalCompositeOperation='screen';
- c.globalAlpha=diamond**1.5;
- for(const [tilt,length,width,color] of [[-.13,1.90,.045,'166,210,255'],[1.20,.80,.028,'255,227,191']]){
-  c.save();
-  c.rotate(tilt);
-  c.scale(r*length,r*width);
-  const streak=c.createRadialGradient(0,0,0,0,0,1);
-  streak.addColorStop(0,'white');
-  streak.addColorStop(.12,'rgba('+color+',.77)');
-  streak.addColorStop(.48,'rgba('+color+',.28)');
-  streak.addColorStop(1,'rgba('+color+',0)');
-  c.fillStyle=streak;
-  c.fillRect(-1,-1,2,2);
-  c.restore();
+ c.rotate(angle);
+ const gap=1+moonDistance-moonRadius;
+ // Spread light from the exposed limb out into the corona, with weaker spill across the Moon.
+ const span=Math.acos(clamp((moonRadius**2-1-moonDistance**2)/(2*moonDistance),-1,1));
+ for(let k=-4;k<=4;k++){
+  const offset=span*k/5,dx=r*(cos(offset)-1),dy=r*sin(offset);
+  const opening=Math.hypot(1+moonDistance*cos(offset),moonDistance*sin(offset))-moonRadius;
+  const weight=clamp(opening/gap,0,1)*Math.exp(-4*(k/4)**2);
+  const radius=r*(.38+.74*Math.sqrt(diamond));
+  const halo=c.createRadialGradient(dx,dy,0,dx+.24*radius,dy,radius);
+  for(const [stop,alpha] of [[0,.53],[.12,.34],[.34,.12],[.68,.028],[1,0]]){
+   halo.addColorStop(stop,'rgba(250,251,255,'+alpha*weight+')');
+  }
+  c.fillStyle=halo;
+  c.fillRect(dx-radius,dy-radius,2.3*radius,2*radius);
  }
- // Small lens reflections fall along the glint-to-disc axis.
- for(const [distance,size,color] of [[.68,.075,'115,201,224'],[1.65,.115,'175,151,224']]){
-  const gx=-r*distance*cos(angle),gy=-r*distance*sin(angle),radius=r*size;
-  const ghost=c.createRadialGradient(gx,gy,0,gx,gy,radius);
-  ghost.addColorStop(0,'rgba('+color+',.06)');
-  ghost.addColorStop(.73,'rgba('+color+',.13)');
-  ghost.addColorStop(1,'rgba('+color+',0)');
-  c.fillStyle=ghost;
-  c.fillRect(gx-radius,gy-radius,2*radius,2*radius);
- }
+ // The brightest part follows the arc and narrows with the visible photosphere.
+ c.scale(r*(.034+.061*Math.sqrt(diamond)),r*Math.min(.29,.045+.40*span));
+ const core=c.createRadialGradient(0,0,0,0,0,1);
+ core.addColorStop(0,'white');core.addColorStop(.46,'#ffffffff');
+ core.addColorStop(.73,'#fcfdffcf');core.addColorStop(1,'#f9fbff00');
+ c.fillStyle=core;c.fillRect(-1,-1,2,2);
  c.restore();
  // The central valley stays exposed longest on each side of totality.
  for(const [offset,relief,weight] of [[-.32,-.0026,.48],[-.18,-.0018,.62],[0,0,1],[.12,-.0021,.58],[.26,-.003,.42]]){
@@ -807,7 +797,7 @@ function drawDiamond(c,x,y,r,diamond,angle,moonDistance,moonRadius){
   const intensity=diamond*weight*opening;
   if(intensity<=0)continue;
   const arc=angle+offset;
-  c.fillStyle='rgba(255,250,235,'+intensity+')';
+  c.fillStyle='rgba(255,255,255,'+intensity+')';
   c.beginPath();
   c.ellipse(x+(cos(arc)-cos(angle))*r,y+(sin(arc)-sin(angle))*r,
    Math.max(.35,r*.016*Math.sqrt(opening)),Math.max(.45,r*.039*weight*Math.sqrt(opening)),arc,0,2*Math.PI);
