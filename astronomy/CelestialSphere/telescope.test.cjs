@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const page=fs.readFileSync(__dirname+'/index.html','utf8');
+const elements=new Map();
+const el=id=>{if(!elements.has(id))elements.set(id,{dataset:{},attributes:{},setAttribute(k,v){this.attributes[k]=v;}});return elements.get(id);};
+const slider=el('telescope-magnification');
+const context=vm.createContext({el,telescopeMagnification:slider,telescopeMode:'finder',scopeZoom:{finder:1.7,telescope:85},telescopeView:{},finishZoom(){},updateFocal(){},resizeSky(){},invalidate(){},updateZoomLabel(){}});
+for(const name of ['syncMagnification','setTelescopeMode'])vm.runInContext(page.match(new RegExp('function '+name+'\\([^]*?\\n\\}'))[0],context);
+vm.runInContext('syncMagnification()',context);
+assert.deepEqual([slider.min,slider.max,slider.step,slider.value],['1','2','0.1','1.7']);
+vm.runInContext("setTelescopeMode('telescope')",context);
+assert.deepEqual([slider.min,slider.max,slider.step,slider.value],['10','150','1','85']);
+assert.equal(el('telephoto-mode').attributes['aria-pressed'],'true');
+vm.runInContext("setTelescopeMode('finder')",context);
+assert.equal(slider.value,'1.7');assert.equal(el('finder-mode').attributes['aria-pressed'],'true');
+assert.match(page,/scopeZoom\[telescopeMode\]=Number\(telescopeMagnification.value\)/);
+assert.match(page,/telescopeMode='finder';scopeZoom.finder=1/);
+assert.match(page,/moonCanvas\.before\(moonVector\)/);
+console.log('PASS: independent zoom ranges, remembered magnification, selected buttons, and 1x entry.');
