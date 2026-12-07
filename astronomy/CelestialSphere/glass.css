@@ -1,0 +1,99 @@
+/* Glass surfaces stay local to the observatory. */
+:root[data-lab-buttons="dark"] {
+  --lab-button-bg: rgb(222 237 244 / 6%);
+  --lab-button-hover: rgb(222 237 244 / 13%);
+  --lab-button-border: rgb(211 231 239 / 16%);
+  --lab-button-text: #e7efed;
+  --lab-button-focus: #c2e6d6;
+}
+
+.panel,
+#telescope-search,
+#site-picker,
+.camera,
+.fullscreen-status:not(:empty) {
+  background: linear-gradient(135deg, rgb(28 39 48 / 76%), rgb(8 15 23 / 82%));
+  border: 1px solid rgb(211 231 239 / 18%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 16px 48px rgb(0 0 0 / 32%);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  backdrop-filter: blur(22px) saturate(125%);
+}
+
+#telescope-search {
+  width: min(440px, calc(100% - 24px));
+  padding: 8px;
+  border-radius: 26px;
+}
+
+#telescope-query,
+#city-form input,
+select,
+input[type=date],
+#site-name,
+#telescope-modes {
+  background: rgb(3 10 17 / 32%);
+  border-color: rgb(211 231 239 / 18%);
+  color: #e7efed;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 12%);
+}
+
+input::placeholder { color: #aab9bd; opacity: 1; }
+select option { background: #17222b; color: #e7efed; }
+
+#telescope-search-status:not(:empty),
+#tracking-status:not(:empty) {
+  margin: 6px 4px 0;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: rgb(211 231 239 / 5%);
+  color: #cfdfd8;
+}
+
+button[aria-pressed=true],
+.quick-toggles button[aria-pressed=true],
+.presets button[aria-pressed=true],
+#play {
+  background: rgb(166 214 191 / 20%);
+  border: 1px solid rgb(188 231 210 / 38%);
+  color: #d9f3e6;
+  box-shadow: inset 0 1px 0 rgb(235 255 244 / 7%);
+}
+
+#play:hover { background: rgb(166 214 191 / 30%); }
+#fold:hover, #fullscreen:hover { background: rgb(222 237 244 / 13%); }
+#telescope-modes::before { background: rgb(166 214 191 / 24%); }
+#telescope-modes button,
+#telescope-modes button[aria-pressed=true] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#telescope-modes button[aria-pressed=true] { color: #d9f3e6; }
+
+.camera { padding: 10px 14px; border-radius: 16px; }
+.fullscreen-status:not(:empty) { padding: 8px 12px; border-radius: 12px; }
+#controls, .bottom { border-color: rgb(211 231 239 / 13%); }
+.panel, #site-picker { scrollbar-width: thin; scrollbar-color: #6a7d7b transparent; }
+.note a { color: #bedbce; }
+
+@media (max-width: 1240px) {
+  #telescope-search:not([hidden]) ~ .camera {
+    top: max(76px, calc(env(safe-area-inset-top) + 64px));
+  }
+  #telescope-search:has(#tracking-status:not(:empty), #telescope-search-status:not(:empty)) ~ .camera {
+    top: max(110px, calc(env(safe-area-inset-top) + 98px));
+  }
+  #telescope-search:has(#tracking-status:not(:empty)):has(#telescope-search-status:not(:empty)) ~ .camera {
+    top: max(144px, calc(env(safe-area-inset-top) + 132px));
+  }
+}
+
+@media (max-width: 620px) {
+  .camera { padding: 7px 10px; border-radius: 12px; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel, #telescope-search, #site-picker, .camera, .fullscreen-status:not(:empty) {
+    background: rgb(13 23 32 / 96%);
+  }
+}
