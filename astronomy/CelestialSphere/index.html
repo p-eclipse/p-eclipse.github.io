@@ -61,7 +61,7 @@ button[aria-pressed=true],#play{background:#c2d9ce;color:#10251c}input[type=rang
 <link rel="stylesheet" href="/LabAsset/frosted.css" /><link rel="stylesheet" href="glass.css" /><main><div id="sky-background" aria-hidden="true"></div><canvas id="constellation-layer" aria-hidden="true"></canvas><canvas id="horizon-grid" aria-hidden="true" hidden></canvas><canvas id="name-layer" aria-hidden="true"></canvas><canvas id="moon-layer" aria-hidden="true" hidden></canvas><canvas id="sun-layer" aria-hidden="true" hidden></canvas><canvas id="ground-layer" aria-hidden="true"></canvas><canvas id="sky" tabindex="0" aria-label="3차원 밤하늘. 드래그하거나 방향키로 시선을 이동하세요."></canvas>
 <div id="telescope-field" hidden aria-hidden="true"></div><form id="telescope-search" role="search"><div class="search-row"><input type="search" id="telescope-query" list="telescope-objects" aria-label="추적할 천체 검색" placeholder="태양, 달, 행성, 별 이름 검색" required><datalist id="telescope-objects"></datalist><button type="submit">시선 고정</button><button type="button" id="track" aria-pressed="false" hidden>추적 해제</button></div><span id="telescope-search-status" role="status"></span><span id="tracking-status" role="status"></span></form><div class="camera" id="camera"><strong><i class="lamp"></i>NIGHT SKY / TIMELAPSE</strong><span id="eclipse-status"></span><span id="notice" role="status"></span><span id="capture">20s · f/2.8 · ISO 1600</span></div><section class="panel compact" aria-label="관측 조작창"><div class="head"><div class="status"><input class="clock" id="clock-edit" type="text" maxlength="8" autocomplete="off" spellcheck="false" title="24시간제 HH:MM 또는 HH:MM:SS" value="18:00:00" aria-label="관측지 현지 시각, 24시간제 시:분 또는 시:분:초"><span class="clock" id="clock"></span><div class="meta"><strong>천구 관측실</strong><small> <span id="stamp"></span> <span id="summary-city">용인</span> <span id="site-zone">Asia/Seoul</span></small></div></div><div class="actions"><button data-lab-button="local" id="play">▶ 재생</button><select id="speed" aria-label="재생 속도"><option value="60">x60</option><option value="300">x300</option><option value="900" selected>x900</option><option value="1800">x1800</option></select><button type="button" data-lab-button="local" id="fullscreen" aria-label="전체 화면" aria-pressed="false" title="전체 화면" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button><span id="fullscreen-status" class="fullscreen-status" role="status"></span><button data-lab-button="local" id="fold" aria-label="상세보기로 전환" title="상세보기로 전환" aria-controls="controls" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
 <div class="group quick-toggles" role="group" aria-label="하늘 표시"><button id="trails" aria-pressed="true">장노출 궤적</button><button id="bodies" aria-pressed="true">태양·달·행성</button><button id="names" aria-pressed="false">별 이름</button><button id="constellations" aria-pressed="false">별자리</button><button id="grid" aria-pressed="false" title="방위각·고도: 관측자 기준">지평 좌표</button><button id="equatorial" aria-pressed="false" title="적경·적위: 천구 기준">적도 좌표</button><button id="telescope" aria-pressed="false" title="화면 중앙을 확대해 관측">망원경</button><div id="telescope-zoom" hidden><div id="telescope-modes" role="group" aria-label="관측 배율 전환" data-mode="finder"><button type="button" data-lab-button="local" id="finder-mode" aria-pressed="true">파인더</button><button type="button" data-lab-button="local" id="telephoto-mode" aria-pressed="false">망원</button></div><label class="magnification"><input id="telescope-magnification" type="range" aria-label="파인더 배율" min="1" max="2" value="1" step="0.1" aria-valuetext="x1"><output for="telescope-magnification">x1</output></label></div></div><div id="controls" hidden><div class="observe-tools"><div class="observation-header"><div class="target-tools"><label>시작일 <input id="date" type="date" min="1900-01-01" max="2100-12-31"></label></div><aside class="panel-location" id="site-hud" aria-label="관측지"><button id="site-name" disabled aria-expanded="false" aria-controls="site-picker" title="관측지 변경">용인</button><span id="site-coords">37.30° N　127.11° E</span></aside></div>
- </div><input id="time" type="range" min="0" max="1440" step="1" value="0" aria-label="관측 시각"><div class="ticks"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span><span>12:00 +1일</span></div><div class="bottom"><div class="dirs" aria-label="관측 방향"></div></div><div class="target-tools examples"><span>관측 예시</span><button id="lunar-example" title="2022년 11월 8일 개기월식">월식 예시</button><button id="eclipse-example" title="2020년 6월 21일 용인 부분일식">일식 예시</button><button id="total-example" title="2024년 4월 8일 댈러스 개기일식">개기일식 예시</button><button id="diamond-example" title="개기 직전 마지막 햇빛">다이아몬드 링 바로 보기</button><button id="return-view" hidden>이전 관측으로</button></div><details class="note"><summary>관측 안내</summary><p>드래그하거나 방향키로 하늘을 둘러보세요. 기본 화면은 장노출입니다. 날짜를 지정할 때 천구 텍스처를 한 번 생성합니다. 이후 GPU가 같은 텍스처를 회전·투영하며 장노출은 최대 밝기로 합성합니다. 같은 궤적을 다시 지나도 밝기가 계속 증가하지 않습니다. 재생 시작부터 모든 별의 궤적이 쌓이며 2시간 제한은 없습니다. 장노출을 끄면 20초 노출 타임랩스로 전환합니다. 가까운 순서는 땅 → 태양·달 → 별 이름 → 별자리 → 별 → 별 없는 하늘입니다. 태양과 달은 관측 거리에서 계산한 실제 각지름으로 표시합니다. 지평선 부근에서는 태양의 붉어짐과 약한 세로 압축을 표현합니다. 정밀 관측 예보용은 아닙니다. 일식 예시는 달이 태양을 처음 가리는 시각에, 월식 예시는 달이 지구 본영에 처음 닿는 시각에 열립니다. 다이아몬드 링 바로 보기는 댈러스 개기일식의 개기 직전으로 이동합니다. 코로나·홍염·베일리의 구슬의 모양은 시각적 근사입니다. 월식은 지구의 본영·반영 원뿔과 달의 위치로 계산하며 붉은 색과 어두워지는 정도는 시각적 근사입니다. 관찰 시간은 선택일 낮 12시부터 다음 날 낮 12시까지입니다. 태양·달 위치와 일식 가림은 Astronomy Engine의 선택한 관측지 좌표로 계산하고 달의 위상은 SunCalc로 계산하며 표면 무늬는 시각적 근사입니다. 달은 낮은 고도에서 따뜻한 색과 감광을, 높은 고도에서 회백색을 띠며 낮에는 하늘빛에 대비가 낮아집니다. 밤하늘의 달빛은 위상·고도·월식 여부에 따라 약하게 반영합니다. 대기 효과는 시각적 근사입니다. 태양과 달은 지형에 가려집니다. 궤적을 선으로 그리지 않고 별 자체의 크기와 빛 번짐을 그대로 쌓습니다. 시점·날짜·노출 모드 변경, 시간 이동 시 누적 노출을 초기화합니다. 선택한 관측지에서 보이는 별 위치를 사용하며, 별빛 색과 하늘 밝기는 시각적 근사입니다. 배경은 별·입자 없는 청명한 하늘이며 태양 고도와 방향에 따라 노을과 여명이 변합니다. 땅은 독립된 최전방 레이어로 하늘의 모든 표시를 가립니다. 날짜와 태양 고도에 따라 황혼부터 새벽까지 밝기가 변합니다. 별자리 버튼은 88개 별자리의 연결선과 약칭을 표시합니다. 지평 좌표는 파란색 방위각·고도 격자(관측자 기준), 적도 좌표는 황금색 적경·적위 격자(천구 기준)입니다. 두 격자를 함께 표시할 수 있습니다. 망원경은 x1에서 시작합니다. 파인더·망원 버튼으로 전환하고 옆 슬라이더로 배율을 조절하세요. 파인더는 x1~x2, 망원은 x10~x150이며 전환할 때 각각의 배율을 기억합니다. 상단에서 천체를 검색하면 시선을 고정할 수 있습니다. 드래그나 방향키로 추적을 풀고 둘러볼 수 있습니다.</p><span id="bearing"></span> | 별·별자리 자료: Hipparcos / D3-Celestial · <a href="https://svs.gsfc.nasa.gov/4720/">달 표면: NASA Scientific Visualization Studio / LROC</a></details></div></section></main><div id="site-picker" hidden><input id="site" type="hidden" value="yongin"><div class="presets" role="group" aria-label="관측 도시"><button id="preset-yongin" aria-pressed="true">용인</button><button id="preset-quito" aria-pressed="false">키토</button><button id="preset-brisbane" aria-pressed="false">브리즈번</button></div><form id="city-form" class="target-tools"><label for="city-query">직접입력</label><input id="city-query" type="search" aria-label="도시 또는 국가 이름" placeholder="도시 또는 국가 (예: 서울, 프랑스)" required maxlength="80"><button>도시 검색</button><span id="city-status" role="status"></span><a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">도시 자료: GeoNames / Open-Meteo</a><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">국가·수도 자료: Countries (ODbL)</a></form></div>
+ </div><input id="time" type="range" min="0" max="1440" step="1" value="0" aria-label="관측 시각"><div class="ticks"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span><span>12:00 +1일</span></div><div class="bottom"><div class="dirs" aria-label="관측 방향"></div></div><div class="target-tools examples"><span>관측 예시</span><button id="lunar-example" title="2022년 11월 8일 개기월식">월식 예시</button><button id="eclipse-example" title="2020년 6월 21일 용인 부분일식">일식 예시</button><button id="total-example" title="2024년 4월 8일 댈러스 개기일식">개기일식 예시</button><button id="diamond-example" title="개기 직전 마지막 햇빛">다이아몬드 링 바로 보기</button><button id="return-view" hidden>이전 관측으로</button></div><details class="note"><summary>관측 안내</summary><p>드래그하거나 방향키로 하늘을 둘러보세요. 기본 화면은 장노출입니다. 날짜를 지정할 때 천구 텍스처를 한 번 생성합니다. 이후 GPU가 같은 텍스처를 회전·투영하며 장노출은 최대 밝기로 합성합니다. 같은 궤적을 다시 지나도 밝기가 계속 증가하지 않습니다. 재생 시작부터 모든 별의 궤적이 쌓이며 2시간 제한은 없습니다. 장노출을 끄면 20초 노출 타임랩스로 전환합니다. 가까운 순서는 땅 → 태양·달 → 별 이름 → 별자리 → 별 → 별 없는 하늘입니다. 태양과 달은 관측 거리에서 계산한 실제 각지름으로 표시합니다. 지평선 부근에서는 태양의 붉어짐과 약한 세로 압축을 표현합니다. 정밀 관측 예보용은 아닙니다. 일식 예시는 달이 태양을 처음 가리는 시각에, 월식 예시는 달이 지구 본영에 처음 닿는 시각에 열립니다. 다이아몬드 링 바로 보기는 댈러스 개기일식의 개기 직전으로 이동합니다. 코로나·홍염·베일리의 구슬의 모양은 시각적 근사입니다. 월식은 지구의 본영·반영 원뿔과 달의 위치로 계산하며 붉은 색과 어두워지는 정도는 시각적 근사입니다. 관찰 시간은 선택일 낮 12시부터 다음 날 낮 12시까지입니다. 태양·달 위치와 일식 가림은 Astronomy Engine의 선택한 관측지 좌표로 계산하고 달의 위상은 SunCalc로 계산하며 표면 무늬는 시각적 근사입니다. 달은 낮은 고도에서 따뜻한 색과 감광을, 높은 고도에서 회백색을 띠며 낮에는 하늘빛에 대비가 낮아집니다. 밤하늘의 달빛은 위상·고도·월식 여부에 따라 약하게 반영합니다. 대기 효과는 시각적 근사입니다. 태양과 달은 지형에 가려집니다. 궤적을 선으로 그리지 않고 별과 행성의 빛을 최대 밝기로 쌓습니다. 태양·달·행성을 켜면 행성의 이동 궤적도 함께 남습니다. 시점·날짜·노출 모드 변경, 시간 이동 시 누적 노출을 초기화합니다. 선택한 관측지에서 보이는 별 위치를 사용하며, 별빛 색과 하늘 밝기는 시각적 근사입니다. 배경은 별·입자 없는 청명한 하늘이며 태양 고도와 방향에 따라 노을과 여명이 변합니다. 땅은 독립된 최전방 레이어로 하늘의 모든 표시를 가립니다. 날짜와 태양 고도에 따라 황혼부터 새벽까지 밝기가 변합니다. 별자리 버튼은 88개 별자리의 연결선과 약칭을 표시합니다. 지평 좌표는 파란색 방위각·고도 격자(관측자 기준), 적도 좌표는 황금색 적경·적위 격자(천구 기준)입니다. 두 격자를 함께 표시할 수 있습니다. 망원경은 x1에서 시작합니다. 파인더·망원 버튼으로 전환하고 옆 슬라이더로 배율을 조절하세요. 파인더는 x1~x2, 망원은 x10~x150이며 전환할 때 각각의 배율을 기억합니다. 상단에서 천체를 검색하면 시선을 고정할 수 있습니다. 드래그나 방향키로 추적을 풀고 둘러볼 수 있습니다.</p><span id="bearing"></span> | 별·별자리 자료: Hipparcos / D3-Celestial · <a href="https://svs.gsfc.nasa.gov/4720/">달 표면: NASA Scientific Visualization Studio / LROC</a></details></div></section></main><div id="site-picker" hidden><input id="site" type="hidden" value="yongin"><div class="presets" role="group" aria-label="관측 도시"><button id="preset-yongin" aria-pressed="true">용인</button><button id="preset-quito" aria-pressed="false">키토</button><button id="preset-brisbane" aria-pressed="false">브리즈번</button></div><form id="city-form" class="target-tools"><label for="city-query">직접입력</label><input id="city-query" type="search" aria-label="도시 또는 국가 이름" placeholder="도시 또는 국가 (예: 서울, 프랑스)" required maxlength="80"><button>도시 검색</button><span id="city-status" role="status"></span><a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">도시 자료: GeoNames / Open-Meteo</a><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">국가·수도 자료: Countries (ODbL)</a></form></div>
 
 <script src="./lunar-albedo.js"></script>
 <script src="./lunar-vector.js"></script>
@@ -669,22 +669,27 @@ function createSkyRenderer(surface){
  layout(location=0) in vec3 equatorial;
  layout(location=1) in vec3 tint;
  layout(location=2) in float magnitude;
+ layout(location=3) in vec3 previousEquatorial;
  uniform vec2 size;
  uniform float focal,yaw,pitch,latitude,sid,delta,night,dpr;
  uniform int samples;
+ uniform bool planet;
  out vec3 color;
  void main(){
-  float a=sid-delta*(1.-float(gl_InstanceID+1)/float(samples));
-  float k=dot(equatorial.xy,vec2(cos(a),sin(a)));
-  float east=dot(equatorial.xy,vec2(-sin(a),cos(a)));
-  float north=cos(latitude)*equatorial.z-sin(latitude)*k;
-  float up=sin(latitude)*equatorial.z+cos(latitude)*k;
+  float t=float(gl_InstanceID+1)/float(samples);
+  vec3 position=planet?normalize(mix(previousEquatorial,equatorial,t)):equatorial;
+  float a=sid-delta*(1.-t);
+  float k=dot(position.xy,vec2(cos(a),sin(a)));
+  float east=dot(position.xy,vec2(-sin(a),cos(a)));
+  float north=cos(latitude)*position.z-sin(latitude)*k;
+  float up=sin(latitude)*position.z+cos(latitude)*k;
   float forward=east*sin(yaw)+north*cos(yaw);
   float depth=forward*cos(pitch)+up*sin(pitch);
   vec2 screen=vec2(east*cos(yaw)-north*sin(yaw),up*cos(pitch)-forward*sin(pitch));
   gl_Position=depth>.13 && up>0.?vec4(2.*focal*screen/size,0.,depth):vec4(2.,2.,0.,1.);
-  gl_PointSize=dpr*clamp(2.5-.22*magnitude,1.3,3.);
-  color=tint*night*night*clamp(up*3.5,0.,1.)*clamp(pow(10.,-.14*magnitude),.12,1.);
+  gl_PointSize=dpr*(planet?2.+3.*clamp((4.-magnitude)/7.,0.,1.):clamp(2.5-.22*magnitude,1.3,3.));
+  float visibility=planet?clamp((-4.6+night*11.-magnitude+1.)/2.,0.,1.):night*night*clamp(up*3.5,0.,1.)*clamp(pow(10.,-.14*magnitude),.12,1.);
+  color=tint*visibility;
  }`));
  gl.attachShader(pointProgram,shader(gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;in vec3 color;out vec4 result;
@@ -692,7 +697,7 @@ function createSkyRenderer(surface){
  gl.linkProgram(pointProgram);
  if(!gl.getProgramParameter(pointProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pointProgram));
  const pointUniform={};
- for(const key of ['size','focal','yaw','pitch','latitude','sid','delta','night','dpr','samples'])pointUniform[key]=gl.getUniformLocation(pointProgram,key);
+ for(const key of ['size','focal','yaw','pitch','latitude','sid','delta','night','dpr','samples','planet'])pointUniform[key]=gl.getUniformLocation(pointProgram,key);
  const pointArray=gl.createVertexArray();gl.bindVertexArray(pointArray);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
  const catalogPoints=stars.flatMap(s=>[s.cd*s.ca,s.cd*s.sa,s.sd,...s.rgb.split(',').map(v=>Number(v)/255),s.m]);
@@ -701,6 +706,13 @@ function createSkyRenderer(surface){
   gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,gl.FLOAT,false,28,offset);
  }
  gl.bindVertexArray(null);
+ const planetArray=gl.createVertexArray(),planetBuffer=gl.createBuffer();
+ gl.bindVertexArray(planetArray);gl.bindBuffer(gl.ARRAY_BUFFER,planetBuffer);
+ for(const [index,count,offset] of [[0,3,0],[1,3,12],[2,1,24],[3,3,28]]){
+  gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,count,gl.FLOAT,false,40,offset);
+ }
+ gl.bindVertexArray(null);
+ let previousPlanets=null;
  const locations={};for(const k of ['image','gridMap','showGridMap','size','focal','yaw','pitch','latitude','sid','oldSid','night','mode','samples'])locations[k]=gl.getUniformLocation(program,k);
  function texture(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
  const sky=texture(),exposure=texture(),framebuffer=gl.createFramebuffer();
@@ -741,13 +753,13 @@ function createSkyRenderer(surface){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,width,height,0,gl.RED,gl.UNSIGNED_BYTE,pixels);
   gl.activeTexture(gl.TEXTURE0);
  }
- return {draw({date,key,w,h,focal,yaw,pitch,sid,night,trails,minutes,equatorial}){
+ return {draw({date,key,w,h,focal,yaw,pitch,sid,night,trails,minutes,equatorial,planetPoints=[]}){
   if(equatorial)prepareEquatorialGrid();
   if(!telescopeView)prepare(date);gl.useProgram(program);const sw=surface.width,sh=surface.height;
   const resized=sw!==bw||sh!==bh;if(resized){bw=sw;bh=sh;gl.bindTexture(gl.TEXTURE_2D,exposure);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,exposure,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('노출 버퍼 생성 실패');}
   gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);gl.viewport(0,0,sw,sh);
   const reset=resized||key!==bufferKey||oldAngle===null||!trails;
-  if(reset){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);oldAngle=sid;trailStart=minutes;bufferKey=key;}
+  if(reset){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);oldAngle=sid;trailStart=minutes;bufferKey=key;previousPlanets=null;}
   // Unwrap sidereal angle at 360 degrees before temporal sampling.
   const delta=Math.atan2(Math.sin(sid-oldAngle),Math.cos(sid-oldAngle));
   const samples=trails?Math.min(16,Math.max(1,Math.ceil(Math.abs(delta)*focal*sw/w/.6))):1;
@@ -759,12 +771,24 @@ function createSkyRenderer(surface){
    if(telescopeView){
     gl.useProgram(pointProgram);gl.bindVertexArray(pointArray);
     gl.uniform2f(pointUniform.size,w,h);gl.uniform1i(pointUniform.samples,samples);
+    gl.uniform1i(pointUniform.planet,0);
     for(const [key,value] of Object.entries({focal,yaw,pitch,latitude:lat,sid,delta,night,dpr:sw/w}))gl.uniform1f(pointUniform[key],value);
     gl.drawArraysInstanced(gl.POINTS,0,stars.length,samples);
     gl.bindVertexArray(null);gl.useProgram(program);
    }else gl.drawArrays(gl.TRIANGLES,0,3);
    gl.disable(gl.BLEND);
   }
+  if(trails&&planetPoints.length){
+   const data=planetPoints.flatMap((p,i)=>[...p,...(previousPlanets?.[i]||p).slice(0,3)]);
+   gl.useProgram(pointProgram);gl.bindVertexArray(planetArray);gl.bindBuffer(gl.ARRAY_BUFFER,planetBuffer);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+   gl.uniform2f(pointUniform.size,w,h);gl.uniform1i(pointUniform.samples,samples);gl.uniform1i(pointUniform.planet,1);
+   for(const [key,value] of Object.entries({focal,yaw,pitch,latitude:lat,sid,delta,night,dpr:sw/w}))gl.uniform1f(pointUniform[key],value);
+   gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);
+   gl.drawArraysInstanced(gl.POINTS,0,planetPoints.length,samples);
+   gl.disable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(program);
+  }
+  previousPlanets=planetPoints;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.uniform1i(locations.mode,1);gl.uniform1i(locations.showGridMap,Number(equatorial));gl.bindTexture(gl.TEXTURE_2D,exposure);gl.drawArrays(gl.TRIANGLES,0,3);oldAngle=sid;
  }};
 }
@@ -1247,6 +1271,16 @@ function planetState(millis){
  return planetPositions;
 }
 const planetSprites=new Map();
+function planetExposurePoints(millis,sid){
+ // Invert the horizon transform so the shared star shader can sample each planet's motion.
+ return Object.entries(planetState(millis)).map(([id,body])=>{
+  const east=sin(body.az)*cos(body.alt),north=cos(body.az)*cos(body.alt),up=sin(body.alt);
+  const k=cos(lat)*up-sin(lat)*north;
+  const position=[k*cos(sid)-east*sin(sid),k*sin(sid)+east*cos(sid),sin(lat)*up+cos(lat)*north];
+  const tint=planets[id][2].slice(1).match(/../g).map(v=>parseInt(v,16)/255);
+  return [...position,...tint,body.mag];
+ });
+}
 function drawPlanet(c,id,body,p,r,solar){
  // Horizontal vectors from Astronomy Engine use north, west and up.
  const screenX=(e,n)=>e*cos(yaw)-n*sin(yaw);
@@ -1460,7 +1494,7 @@ function draw(now=Date.now()){
  }
  const exposure=showPaths?Math.max(0,minutes-trailStart):1/3;
  el('capture').textContent=(showPaths?'STAR TRAILS · '+Math.floor(exposure)+' min':'20s · f/2.8 · ISO 1600')+' · x'+el('speed').value+' · '+(totality?'개기 중':solar.alt>=0?'낮':solar.alt>-6?'박명':solar.alt>-18?'여명 / 황혼':'밤');
- skyRenderer.draw({date:date.value,key:[viewKey,showPaths,el("time").dataset.reset||0].join('/'),w:skyWidth,h:skyHeight,focal,yaw,pitch,sid,night,trails:showPaths,minutes,equatorial:showEquatorial});
+ skyRenderer.draw({date:date.value,key:[viewKey,showPaths,showBodies,el("time").dataset.reset||0].join('/'),w:skyWidth,h:skyHeight,focal,yaw,pitch,sid,night,trails:showPaths,minutes,equatorial:showEquatorial,planetPoints:showPaths&&showBodies?planetExposurePoints(millis,sid):[]});
  allocateLayer(constellationCanvas,constellationCtx,showConstellations);allocateLayer(nameCanvas,nameCtx,showNames||showEquatorial||showBodies);
  // Small local sprite: Sun sits behind the ground, without a full-screen backing store.
  const sunAltitude=solar.alt*rad,sunPoint=project(sin(solar.az)*cos(sunAltitude),cos(solar.az)*cos(sunAltitude),sin(sunAltitude));
