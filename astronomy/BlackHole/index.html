@@ -1162,6 +1162,37 @@
     updateTimeScale();
     bindSlider("gridBrightSlider","gridBrightValue","gridBright",uniforms.uGridBright);
 
+    function applyM87View(){
+      // Flush any pending orbit and pan inertia before framing the origin.
+      rollDrag = null;
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = true;
+      const inclination = THREE.MathUtils.degToRad(17);
+      const distance = Math.min(controls.maxDistance, 40 / Math.min(1, camera.aspect));
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, -distance*Math.sin(inclination), distance*Math.cos(inclination));
+      screenRoll = THREE.MathUtils.degToRad(-75);
+      controls.update();
+      resolution.value = "0";
+      resolution.dispatchEvent(new Event("input"));
+    }
+
+    let m87Keys = "";
+    addEventListener("keydown", e => {
+      if(e.repeat || e.key === "Shift") return;
+      if(e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable ||
+         e.target.matches?.("textarea, input:not([type=range])")){
+        m87Keys = "";
+        return;
+      }
+      const key = e.code.replace(/^(Key|Digit|Numpad)/, "");
+      m87Keys = key === "M" ? "M" : m87Keys + key;
+      if(m87Keys === "M87") applyM87View();
+      if(m87Keys !== "M" && m87Keys !== "M8") m87Keys = "";
+    });
+    addEventListener("blur", () => { m87Keys = ""; });
+
     let resizeQueued = false;
     function resizeRenderer(){
       resizeQueued = false;
