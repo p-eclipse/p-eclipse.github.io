@@ -65,15 +65,31 @@
     body.add-particle-mode .addModeBanner { display: block; }
     body.add-particle-mode canvas { cursor: crosshair; }
     body.add-particle-mode .controls { border-color: rgba(120,255,180,.42); box-shadow: 0 20px 50px rgba(0,0,0,.38), 0 0 30px rgba(90,255,160,.12); }
-    @media (max-width: 760px) {
+    #uiToggle {
+      position: fixed; right: 18px; bottom: 18px; z-index: 14;
+      display: grid; place-items: center; width: 44px; height: 44px;
+      border: 1px solid #ffffff38; border-radius: 50%; cursor: pointer;
+      background: rgba(10,14,24,.78); color: #eee;
+    }
+    #uiToggle:hover, #uiToggle:focus-visible { background: #303643; color: white; }
+    body.minimal :is(.hud,.controls,.badge,.addModeBanner),
+    body.minimal #collapseIcon, body:not(.minimal) #expandIcon { display: none; }
+    @media (max-width: 760px), (max-height: 440px) {
+      #uiToggle { top: max(12px,env(safe-area-inset-top)); bottom: auto; right: 12px; }
       .hud { display: none; }
-      .controls { top: auto; left: 16px; right: 16px; bottom: 16px; width: auto; }
+      .controls { top: auto; left: 16px; right: 16px; bottom: 16px; width: auto; max-height: calc(100dvh - 80px); overflow-y: auto; }
       .badge { display: none; }
     }
   </style>
 </head>
 <body>
   <div id="app"></div>
+  <button type="button" id="uiToggle" aria-label="UI 최소화" title="UI 최소화 (H)" aria-expanded="true" aria-keyshortcuts="H">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path id="collapseIcon" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+      <path id="expandIcon" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>
+    </svg>
+  </button>
   <section class="hud lab-glass">
     <h1>Kerr Black Hole Visualizer</h1>
     <p>
@@ -105,6 +121,17 @@
     THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
     const app = document.getElementById("app");
+    const uiToggle = document.getElementById("uiToggle");
+    uiToggle.addEventListener("click", () => {
+      const hidden = document.body.classList.toggle("minimal");
+      const label = hidden ? "UI 펼치기" : "UI 최소화";
+      uiToggle.setAttribute("aria-expanded", String(!hidden));
+      uiToggle.setAttribute("aria-label", label);
+      uiToggle.title = label + " (H)";
+    });
+    addEventListener("keydown", e => {
+      if(e.code === "KeyH" && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) uiToggle.click();
+    });
     let diskPixelRatioBias = 1;
     const getRenderPixelRatio = () => Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1.0 : 1.15) * diskPixelRatioBias;
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "default" });
@@ -402,9 +429,9 @@
               // Narrow unresolved higher orders and diffuse scattering.
               float edge = abs(impact-critical);
               float rim = exp(-edge/width)*min(1.0,.048/width);
-              float halo = .14*exp(-edge/.32)+.045*exp(-edge/1.6);
+              float halo = .085*exp(-edge/.24)+.022*exp(-edge/1.1);
               float facing = smoothstep(.0,.18,-radial);
-              light += transmission*vec3(1,.58,.27)*(rim*.85+halo)*facing*(.86-.34*L);
+              light += transmission*vec3(1,.58,.27)*(rim*.72+halo)*facing*(.86-.34*L);
             }
             float depth = max(.05,(-radial*distanceBH-sqrt(max(0.0,
               critical*critical*lapse*lapse-distanceBH*distanceBH*transverse*transverse)))/length(vRay));
