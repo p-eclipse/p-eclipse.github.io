@@ -27,7 +27,9 @@
     .controls {
       top: 18px; right: 18px; width: min(380px, calc(100vw - 36px));
       display: grid; gap: 10px; padding: 14px; user-select: none;
+      max-height: calc(100dvh - 72px); overflow-y: auto;
     }
+    #resetSettings { padding: 8px; border-radius: 10px; cursor: pointer; color: white; font-size: 13px; }
     .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 32px; }
     .sliderRow { display: grid; grid-template-columns: 110px 1fr 44px; gap: 10px; align-items: center; }
     label { font-size: 12.5px; color: rgba(255,255,255,.84); }
@@ -115,6 +117,7 @@
       <output id="resolutionValue" class="value" for="resolutionSlider">원본</output>
     </div>
     <div class="sliderRow"><label>격자 밝기</label><input id="gridBrightSlider" type="range" min="0.25" max="3.50" step="0.01" value="2.10"><span id="gridBrightValue" class="value">2.10</span></div>
+    <button id="resetSettings" type="button" class="lab-glass-button">설정 및 시점 초기화</button>
   </section>
   <div class="badge lab-glass-label">좌클릭 드래그 · 공전　휠 드래그 · 평행이동　우클릭 좌우 · 화면 회전　휠 스크롤 · 확대/축소</div>
   <div id="addModeBanner" class="addModeBanner">클릭: 시공간 격자를 따라 자유낙하하는 시험입자 생성</div>
@@ -1167,26 +1170,47 @@
     updateTimeScale();
     bindSlider("gridBrightSlider","gridBrightValue","gridBright",uniforms.uGridBright);
 
-    function applyM87View(){
-      // Restore mass first so the angular momentum limit allows L = 1.
-      for(const id of ["massSlider", "spinSlider"]){
-        const slider = document.getElementById(id);
-        slider.value = "1";
-        slider.dispatchEvent(new Event("input"));
-      }
+    function setSlider(slider, value){
+      slider.value = value;
+      slider.dispatchEvent(new Event("input"));
+    }
+
+    function stopCameraMotion(){
       // Flush any pending orbit and pan inertia before framing the origin.
       rollDrag = null;
       controls.enableDamping = false;
       controls.update();
       controls.enableDamping = true;
+    }
+
+    const initialSwitches = Array.from(document.querySelectorAll(".controls .switch"),
+      button => [button, button.classList.contains("on")]);
+    document.getElementById("resetSettings").addEventListener("click", () => {
+      for(const [button, on] of initialSwitches){
+        if(button.classList.contains("on") !== on) button.click();
+      }
+      for(const slider of document.querySelectorAll('.controls input[type="range"]')){
+        setSlider(slider, slider.defaultValue);
+      }
+      stopCameraMotion();
+      screenRoll = 0;
+      controls.reset();
+    });
+
+    function applyM87View(){
+      // Restore mass first so the angular momentum limit allows L = 1.
+      setSlider(document.getElementById("massSlider"), 1);
+      setSlider(document.getElementById("spinSlider"), 1);
+      setSlider(document.getElementById("radiusSlider"), 9.5);
+      if(!params.disk) document.getElementById("diskToggle").click();
+      stopCameraMotion();
       const inclination = THREE.MathUtils.degToRad(17);
       const distance = Math.min(controls.maxDistance, 40 / Math.min(1, camera.aspect));
       controls.target.set(0, 0, 0);
       camera.position.set(0, -distance*Math.sin(inclination), distance*Math.cos(inclination));
       screenRoll = THREE.MathUtils.degToRad(-75);
       controls.update();
-      resolution.value = "0";
-      resolution.dispatchEvent(new Event("input"));
+      setSlider(resolution, 0);
     }
 
     let m87Keys = "";
