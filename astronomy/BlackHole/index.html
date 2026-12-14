@@ -228,7 +228,7 @@
       const z1 = 1 + Math.cbrt(1-a*a)*(Math.cbrt(1+a)+Math.cbrt(1-a));
       const z2 = Math.sqrt(3*a*a+z1*z1);
       const isco = kerrMassWorld()*(3+z2-Math.sqrt((3-z1)*(3+z1+2*z2)));
-      return Math.max(isco, kerrHorizonWorldRadius()+0.55);
+      return isco;
     }
 
     const uniforms = {
@@ -237,7 +237,7 @@
       uBlackHoleM: { value: kerrMassWorld() },
       uHorizonRadius: { value: kerrHorizonWorldRadius() },
       uShadowRadius: { value: kerrShadowWorldRadius() },
-      uInner: { value: diskInnerRadius() },
+      uIsco: { value: diskInnerRadius() },
       uDisk: { value: params.disk },
       uBackground: { value: params.background },
       uBgMap: { value: makeFallbackBackgroundTexture() },
@@ -250,7 +250,7 @@
       uniforms.uHorizonRadius.value = kerrHorizonWorldRadius();
       uniforms.uShadowRadius.value = kerrShadowWorldRadius();
       uniforms.uSpinUnit.value = spinUnit();
-      uniforms.uInner.value = diskInnerRadius();
+      uniforms.uIsco.value = diskInnerRadius();
     }
 
     scene.add(new THREE.AmbientLight(0x8fa8ff, 0.12));
@@ -327,7 +327,7 @@
         fragmentShader: `
           varying vec3 vRay;
           uniform sampler2D uBgMap;
-          uniform float uTime, uBlackHoleM, uSpinUnit, uInner, uShadowRadius;
+          uniform float uTime, uBlackHoleM, uSpinUnit, uIsco, uShadowRadius, uHorizonRadius;
           uniform bool uBackground, uDisk, uShadowEnabled;
           uniform mat4 projectionMatrix;
           const float PI = 3.14159265;
@@ -348,31 +348,58 @@
 
           // Periodic azimuth coordinates keep the filaments seamless.
           // Cross-fade shearing patches to keep the turbulence coherent over long runs.
-          float turbulence(float r, float phi, float omega, float z, float offset){
+          float turbulence(float r, float phi, float omega, float inflow, float z, float offset){
             float age = fract(uTime / 32.0 + offset);
-            float phase = phi - omega * (age - .5) * 32.0;
+            float elapsed = (age - .5) * 32.0;
+            // Backtrace the patch locally along the inward spiral.
+            r += inflow * elapsed;
+            float phase = phi - omega * elapsed;
             vec2 orbit = vec2(cos(phase),sin(phase));
             float lane = r + .34*sin(3.0*phase + r*.8) + .25*z;
             vec2 q = 3.0*orbit + vec2(lane, .45*lane) + offset*53.0;
             return .56*noise(q) + .29*noise(q*2.6 + lane) + .15*noise(q*6.2);
           }
 
-          vec3 emission(float r, vec3 n, float los, float height){
-            float x = clamp((r-uInner)/(OUTER-uInner),0.0,1.0);
-            float omega = 1.0/(uBlackHoleM*(pow(r/uBlackHoleM,1.5)+uSpinUnit));
-            float phi = atan(n.y,n.x);
+          vec4 emission(float r, vec3 n, vec2 orbitSlope, float axial, float height, float column){
+            float x = clamp((r-uIsco)/(OUTER-uIsco),0.0,1.0);
+            float R = r/uBlackHoleM;
+            float a = uSpinUnit;
+            float delta = max(R*R-2.0*R+a*a,1e-6);
+            float circumference = sqrt(R*R+a*a+2.0*a*a/R);
+            float alpha = sqrt(delta)/circumference;
+            float drag = 2.0*a/(R*circumference*circumference);
+
+            // Circular L/E outside, conserved ISCO L/E inside (equatorial Kerr).
+            float orbitR = max(r,uIsco)/uBlackHoleM;
+            float root = sqrt(orbitR);
+            float ell = (orbitR*orbitR-2.0*a*root+a*a)/(root*(orbitR-2.0)+a);
+            float vPhi = ell*alpha/(circumference*(1.0-drag*ell));
+            float omega = (drag+alpha*vPhi/circumference)/uBlackHoleM;
+
+            // ISCO geodesic radial potential plus a small viscous drift.
+            float plunge = max(uIsco/r-1.0,0.0);
+            float drift = .03/sqrt(R);
+            float ur = sqrt(drift*drift + (2.0*uBlackHoleM/(3.0*uIsco))*plunge*plunge*plunge);
+            float radialMomentum = ur*R/sqrt(delta);
+            float invGamma = sqrt(max(.0,1.0-vPhi*vPhi)/(1.0+radialMomentum*radialMomentum));
+            float vIn = radialMomentum*invGamma;
+            float inflow = ur*alpha*invGamma;
             float blend = .5 + .5*cos(2.0*PI*uTime/32.0);
-            float cloud = mix(turbulence(r,phi,omega,height,0.0),
-                              turbulence(r,phi,omega,height,.5),blend);
+            float phi = atan(n.y,n.x);
+            float cloud = mix(turbulence(r,phi,omega,inflow,height,0.0),
+                              turbulence(r,phi,omega,inflow,height,.5),blend);
+
+            // Steady mass flux: faster radial transport thins the plunging gas.
+            float opacity = 1.0-exp(-column*drift/ur);
             float flux = (.18 + 3.2*cloud*cloud) * exp(-2.65*x);
-            float compact = uBlackHoleM/r;
-            float beta = min(.72,sqrt(compact/max(.2,1.0-2.0*compact)));
-            float shift = sqrt(max(.05,(1.0-2.0*compact)*(1.0-beta*beta)))
-                        / (1.0-beta*los);
+            vec2 ray = normalize(vec2(orbitSlope.x,orbitSlope.y*sqrt(delta)/R));
+            ray.y *= clamp(-axial/max(.001,length(n.xy)),-1.0,1.0);
+            float los = vPhi*ray.y-vIn*ray.x;
+            float shift = max(.0,alpha+drag*circumference*ray.y)*invGamma/max(.01,1.0-los);
             float heat = clamp((1.0-x)*.78 + .46*(shift-.65)+.19*(cloud-.5),0.0,1.0);
             vec3 tint = mix(vec3(1,.145,.026),vec3(1,.56,.205),heat);
             tint = mix(tint,vec3(1,.93,.78),smoothstep(.70,1.0,heat));
-            return tint * flux * 2.65 * pow(shift,1.8);
+            return vec4(tint * flux * 2.65 * pow(shift,1.8), opacity);
           }
 
           vec3 sky(vec3 d){
@@ -407,7 +434,7 @@
             // Only refine rays that can reach the gas. Outside the outer
             // turning point the background still needs the vacuum orbit.
             float outerU = mass/OUTER;
-            float innerU = mass/uInner;
+            float innerU = mass/uHorizonRadius;
             bool hitsFlow = uDisk && impact*sqrt(1.0-2.0*outerU) <= OUTER;
             for(int i=0;i<160;i++){
               float h = min(.105,.048/max(abs(du),.001));
@@ -429,14 +456,13 @@
                 float scaleHeight = .052+.018*r/OUTER;
                 float height = n.z/scaleHeight;
                 if(abs(height)<3.5){
-                  float window = smoothstep(uInner,uInner+.55,r)
-                               * (1.0-smoothstep(.62*OUTER,OUTER,r));
+                  float window = 1.0-smoothstep(.62*OUTER,OUTER,r);
                   float density = exp(-.5*height*height)*window;
                   float pathOverR = h*length(vec2(1.0,halfDu/midU));
-                  float opacity = 1.0-exp(-.23*density*pathOverR/scaleHeight);
-                  float los = clamp(-L*impact/r*sqrt(max(.01,1.0-2.0*midU)),-1.0,1.0);
-                  light += transmission*opacity*emission(r,n,los,height);
-                  transmission *= 1.0-opacity;
+                  // Approximate local outgoing photon direction from the traced orbit.
+                  vec4 gas = emission(r,n,vec2(halfDu,midU),L,height,.23*density*pathOverR/scaleHeight);
+                  light += transmission*gas.a*gas.rgb;
+                  transmission *= 1.0-gas.a;
                 }
               }
               if(nextU <= 0.0){
@@ -447,7 +473,7 @@
               }
               angle += h;
               u = nextU;
-              if(u >= .5) break;
+              if(u >= innerU) break;
             }
             bool shadow = captured && uShadowEnabled;
             if(uBackground && !shadow) light += transmission*sky(escape);
