@@ -54,8 +54,7 @@ const FULL_VIEW_INERTIA_DAMPING = 0.925;
 const FULL_VIEW_INERTIA_STOP = 0.00005;
 const FULL_VIEW_YAW_STOP = 0.00005;
 const ATOM_DRAG_YAW_SPEED = 0.0075;
-const ATOM_INERTIA_DAMPING = 0.935;
-const ATOM_INERTIA_STOP = 0.00008;
+const INITIAL_ATOM_YAW_SPEED = -0.15; // radians per second
 
 const ATOM_DRAG_THETA_SPEED = 0.0065;
 const ATOM_THETA_MIN = 0.001;
@@ -788,7 +787,7 @@ function setAtomNavVisible(visible) {
 function focusElement(e) {
   viewTiltVelocity.set(0, 0);
   tableYawVelocity = 0;
-  atomYawVelocity = 0;
+  atomYawVelocity = INITIAL_ATOM_YAW_SPEED;
   atomThetaVelocity = 0;
   backToTableButton.classList.add("visible");
   setAtomNavVisible(true);
@@ -948,31 +947,21 @@ function updateTileHeights() {
   }
 }
 
-/*function updateAtomCameraInertia() {
-  if (!isAtomViewActive() || focusTween || pointerDown?.dragged) return;
-  if (Math.abs(atomYawVelocity) < ATOM_INERTIA_STOP) {
-    atomYawVelocity = 0;
-    return;
-  }
-  rotateAtomCamera(atomYawVelocity);
-  atomYawVelocity *= ATOM_INERTIA_DAMPING;
-}*/
-function updateAtomCameraInertia() {
-  if (!isAtomViewActive() || focusTween || pointerDown?.dragged) return;
+function stopAtomCamera() {
+  atomYawVelocity = 0;
+  atomThetaVelocity = 0;
+}
 
-  const yawMoving = Math.abs(atomYawVelocity) >= ATOM_INERTIA_STOP;
-  const thetaMoving = Math.abs(atomThetaVelocity) >= ATOM_INERTIA_STOP;
+function updateAtomCameraInertia(dt) {
+  if (!isAtomViewActive() || focusTween || activePointers.size) return;
+  if (!atomYawVelocity && !atomThetaVelocity) return;
 
-  if (!yawMoving && !thetaMoving) {
-    atomYawVelocity = 0;
+  const { radius, theta, phi } = getAtomCameraSpherical();
+  const nextTheta = theta + atomThetaVelocity * dt;
+  setAtomCameraFromSpherical(radius, nextTheta, phi + atomYawVelocity * dt);
+  if (nextTheta <= ATOM_THETA_MIN || nextTheta >= ATOM_THETA_MAX) {
     atomThetaVelocity = 0;
-    return;
   }
-
-  rotateAtomCamera(atomYawVelocity, atomThetaVelocity);
-
-  atomYawVelocity *= ATOM_INERTIA_DAMPING;
-  atomThetaVelocity *= ATOM_INERTIA_DAMPING;
 }
 
 function updateFullViewCameraInertia() {
@@ -1032,22 +1021,8 @@ function updateOrbitTiltByAtomTheta() {
   }
 }
 
-/*function animateAtom() {
-  if (!atomGroup) return;
-  atomGroup.rotation.y += 0.0025;
-  atomGroup.traverse(obj => {
-    if (obj.userData?.isOrbitGroup) obj.rotation.z += obj.userData.speed;
-    if (obj.userData?.isElectron) {
-      obj.userData.theta += obj.userData.speed;
-      const { radius, theta } = obj.userData;
-      obj.position.set(Math.cos(theta) * radius, Math.sin(theta) * radius, 0);
-    }
-  });
-}*/
 function animateAtom() {
   if (!atomGroup) return;
-
-  atomGroup.rotation.y += 0.0025;
 
   updateOrbitTiltByAtomTheta();
 
@@ -1198,10 +1173,12 @@ function finishPointer(event) {
   const tapLimit = pointerDown.pointerType === "touch" ? 14 : 7;
   const timeLimit = pointerDown.pointerType === "touch" ? 750 : 600;
   const wasDragged = !!pointerDown.dragged;
+  if (isAtomViewActive() && wasDragged && performance.now() - pointerDown.lastTime > 80) stopAtomCamera();
   pointerDown = null;
   if (wasDragged || dist > tapLimit || elapsed > timeLimit) return;
   const hit = getIntersect(event);
-  if (hit?.object?.visible && hit.object.userData?.element) focusElement(hit.object.userData.element);
+  const element = hit?.object?.userData?.element;
+  if (hit?.object?.visible && element && element !== selectedElement) focusElement(element);
 }
 
 function normalizedWheelDelta(event) {
@@ -1225,7 +1202,7 @@ function handleWheel(event) {
     if (isAtomViewActive()) {
       const deltaYaw = -x * ATOM_DRAG_YAW_SPEED * 0.38;
       rotateAtomCamera(deltaYaw);
-      atomYawVelocity = THREE.MathUtils.clamp(deltaYaw * 0.9, -0.085, 0.085);
+      atomYawVelocity = THREE.MathUtils.clamp(deltaYaw * 54, -2, 2);
       return;
     }
 
@@ -1310,12 +1287,15 @@ function updateFocusTween() {
   }
 }
 
-function animate() {
+let lastFrameTime = performance.now();
+function animate(now = performance.now()) {
+  const dt = THREE.MathUtils.clamp((now - lastFrameTime) / 1000, 0, 0.05);
+  lastFrameTime = now;
   requestAnimationFrame(animate);
   updateTileHeights();
   updateFocusTween();
   updateFullViewCameraInertia();
-  updateAtomCameraInertia();
+  updateAtomCameraInertia(dt);
   animateAtom();
   renderer.render(scene, camera);
 }
@@ -1385,8 +1365,10 @@ renderer.domElement.addEventListener("pointerdown", event => {
   multiTouchInProgress = activePointers.size > 1;
 
   if (activePointers.size === 1) {
-    if (isAtomViewActive()) atomYawVelocity = 0;
-    else {
+    if (isAtomViewActive()) {
+      stopAtomCamera();
+      renderer.domElement.setPointerCapture(event.pointerId);
+    } else {
       viewTiltVelocity.set(0, 0);
       tableYawVelocity = 0;
     }
@@ -1490,27 +1472,13 @@ renderer.domElement.addEventListener("pointermove", event => {
   const speedBoost = THREE.MathUtils.clamp(16 / dt, 0.45, 1.9);
 
   if (isAtomViewActive()) {
-    /*const deltaYaw = -dx * ATOM_DRAG_YAW_SPEED;
-    rotateAtomCamera(deltaYaw);
-    atomYawVelocity = THREE.MathUtils.clamp(deltaYaw * speedBoost, -0.13, 0.13);
-    return;*/
     const deltaYaw = -dx * ATOM_DRAG_YAW_SPEED;
     const deltaTheta = -dy * ATOM_DRAG_THETA_SPEED;
-  
     rotateAtomCamera(deltaYaw, deltaTheta);
-  
-    atomYawVelocity = THREE.MathUtils.clamp(
-      deltaYaw * speedBoost,
-      -0.13,
-      0.13
-    );
-  
-    atomThetaVelocity = THREE.MathUtils.clamp(
-      deltaTheta * speedBoost,
-      -0.11,
-      0.11
-    );
-  
+
+    // Store radians per second, limiting fast flicks for continuous rotation.
+    atomYawVelocity = THREE.MathUtils.clamp(deltaYaw * 1000 / dt, -2, 2);
+    atomThetaVelocity = THREE.MathUtils.clamp(deltaTheta * 1000 / dt, -2, 2);
     return;
   }
 
@@ -1533,6 +1501,7 @@ renderer.domElement.addEventListener("pointerup", finishPointer, { passive: true
 }, { passive: true });*/
 
 renderer.domElement.addEventListener("pointercancel", event => {
+  if (isAtomViewActive()) stopAtomCamera();
   activePointers.delete(event.pointerId);
   pointerDown = null;
 
