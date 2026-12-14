@@ -100,6 +100,7 @@
     <div class="row"><label>3D 시공간 좌표축</label><button id="gridToggle" class="switch lab-glass-button"></button></div>
     <div class="row"><label>중력렌즈 배경</label><button id="backgroundToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>강착원반</label><button id="diskToggle" class="switch lab-glass-button on"></button></div>
+    <div class="sliderRow"><label for="radiusSlider" title="중력 반경 GM/c² 단위">원반 외반경 (r<sub>g</sub>)</label><input id="radiusSlider" type="range" min="8" max="32" step="0.5" value="17"><output id="radiusValue" class="value" for="radiusSlider">17.00</output></div>
     <div class="row"><label>블랙홀 그림자</label><button id="shadowToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>입자 추가 모드</label><button id="addParticleToggle" class="switch lab-glass-button"></button></div>
     <div class="sliderRow"><label for="massSlider">질량 M / M87*</label><input id="massSlider" type="range" min="0.35" max="1.70" step="0.01" value="1.00"><span id="massValue" class="value">1.00</span></div>
@@ -216,6 +217,7 @@
       background: true,
       grid: false,
       disk: true,
+      diskRadius: 17,
       shadow: true,
       particles: true,
       addParticleMode: false,
@@ -272,6 +274,7 @@
       uShadowRadius: { value: kerrShadowWorldRadius() },
       uIsco: { value: diskInnerRadius() },
       uDisk: { value: params.disk },
+      uDiskRadius: { value: params.diskRadius },
       uBackground: { value: params.background },
       uBgMap: { value: makeFallbackBackgroundTexture() },
       uSpinUnit: { value: spinUnit() },
@@ -364,7 +367,7 @@
           uniform bool uBackground, uDisk, uShadowEnabled;
           uniform mat4 projectionMatrix;
           const float PI = 3.14159265;
-          const float OUTER = 17.0;
+          uniform float uDiskRadius;
 
           float hash(vec2 p){
             vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
@@ -394,7 +397,7 @@
           }
 
           vec4 emission(float r, vec3 n, vec2 orbitSlope, float axial, float height, float column, vec2 observer){
-            float x = clamp((r-uIsco)/(OUTER-uIsco),0.0,1.0);
+            float x = clamp((r-uIsco)/(uDiskRadius*uBlackHoleM-uIsco),0.0,1.0);
             float R = r/uBlackHoleM;
             float a = uSpinUnit;
             float delta = max(R*R-2.0*R+a*a,1e-6);
@@ -482,9 +485,10 @@
             bool captured = true;
             // Only refine rays that can reach the gas. Outside the outer
             // turning point the background still needs the vacuum orbit.
-            float outerU = mass/OUTER;
+            float outerRadius = uDiskRadius*uBlackHoleM;
+            float outerU = mass/outerRadius;
             float innerU = mass/uHorizonRadius;
-            bool hitsFlow = uDisk && impact*sqrt(1.0-2.0*outerU) <= OUTER;
+            bool hitsFlow = uDisk && impact*sqrt(1.0-2.0*outerU) <= outerRadius;
             for(int i=0;i<160;i++){
               float h = min(.105,.048/max(abs(du),.001));
               // Bound the vacuum step so it cannot skip the near edge.
@@ -502,10 +506,10 @@
                 float r = mass/midU;
                 float midAngle = angle+.5*h;
                 vec3 n = axis*cos(midAngle)+tangent*sin(midAngle);
-                float scaleHeight = .052+.018*r/OUTER;
+                float scaleHeight = .052+.018*r/outerRadius;
                 float height = n.z/scaleHeight;
                 if(abs(height)<3.5){
-                  float window = 1.0-smoothstep(.62*OUTER,OUTER,r);
+                  float window = 1.0-smoothstep(.62*outerRadius,outerRadius,r);
                   float density = exp(-.5*height*height)*window;
                   float pathOverR = h*length(vec2(1.0,halfDu/midU));
                   // Approximate local outgoing photon direction from the traced orbit.
@@ -1115,6 +1119,7 @@
     }
     bindSlider("spinSlider","spinValue","spin");
     bindSlider("massSlider","massValue","mass");
+    bindSlider("radiusSlider","radiusValue","diskRadius",uniforms.uDiskRadius);
     function syncMetricControls(){
       const angularMomentum = document.getElementById("spinSlider");
       const limit = MAX_KERR_SPIN * params.mass**2 / REFERENCE_SPIN;
@@ -1163,6 +1168,12 @@
     bindSlider("gridBrightSlider","gridBrightValue","gridBright",uniforms.uGridBright);
 
     function applyM87View(){
+      // Restore mass first so the angular momentum limit allows L = 1.
+      for(const id of ["massSlider", "spinSlider"]){
+        const slider = document.getElementById(id);
+        slider.value = "1";
+        slider.dispatchEvent(new Event("input"));
+      }
       // Flush any pending orbit and pan inertia before framing the origin.
       rollDrag = null;
       controls.enableDamping = false;
