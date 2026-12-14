@@ -204,7 +204,7 @@
       const angle = pairAngle();
       if(touchAngle !== null){
         const delta = angle-touchAngle;
-        screenRoll -= Math.atan2(Math.sin(delta),Math.cos(delta));
+        screenRoll += Math.atan2(Math.sin(delta),Math.cos(delta));
       }
       touchAngle = angle;
     }, true);
@@ -236,7 +236,7 @@
     canvas.addEventListener("pointermove", e => {
       if(!rollDrag || rollDrag.id !== e.pointerId || !controls.enabled) return;
       const dx = e.clientX - rollDrag.x;
-      screenRoll = rollDrag.angle + dx * 2 * Math.PI / canvas.clientWidth;
+      screenRoll = rollDrag.angle - dx * 2 * Math.PI / canvas.clientWidth;
     });
     function endRoll(e){
       if(rollDrag?.id === e.pointerId) rollDrag = null;
