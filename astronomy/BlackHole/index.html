@@ -682,14 +682,17 @@
       geo.setAttribute("initialRadius",new THREE.BufferAttribute(radii,1));
       const layer = new THREE.LineSegments(geo, mat);
       layer.frustumCulled = false;
-      const cycle = 16;
+      // Alternate layers every 16 seconds, overlapping only for the handoff.
+      const cycle = 32;
       let age = layerOffset*cycle;
       let initialOffset = age;
       layer.advance = (dt,M,a,horizon) => {
         age += dt;
         const reset = age >= cycle;
         if(reset) age %= cycle;
-        layerUniforms.uFade.value = THREE.MathUtils.smoothstep(Math.min(age,cycle-age),0,3);
+        layerUniforms.uFade.value =
+          THREE.MathUtils.smoothstep(age,0,3) *
+          (1-THREE.MathUtils.smoothstep(age,16,19));
         const data = positions.array;
         for(const {start,pos,indices} of orbits.values()){
           if(reset) pos.copy(start);
