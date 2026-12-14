@@ -119,7 +119,7 @@
     <div class="sliderRow"><label>격자 밝기</label><input id="gridBrightSlider" type="range" min="0.25" max="3.50" step="0.01" value="2.10"><span id="gridBrightValue" class="value">2.10</span></div>
     <button id="resetSettings" type="button" class="lab-glass-button">설정 및 시점 초기화</button>
   </section>
-  <div class="badge lab-glass-label">좌클릭 드래그 · 공전　휠 드래그 · 평행이동　우클릭 좌우 · 화면 회전　휠 스크롤 · 확대/축소</div>
+  <div class="badge lab-glass-label">좌클릭 드래그 · 공전　우클릭 드래그 · 평행이동　휠 버튼 좌우 드래그 · 화면 회전　휠 스크롤 · 확대/축소</div>
   <div id="addModeBanner" class="addModeBanner">클릭: 시공간 격자를 따라 자유낙하하는 시험입자 생성</div>
 
   <script type="importmap">
@@ -174,8 +174,8 @@
     controls.target.set(0, 0.0, 0);
     controls.mouseButtons = {
       LEFT: THREE.MOUSE.ROTATE,
-      MIDDLE: THREE.MOUSE.PAN,
-      RIGHT: null
+      MIDDLE: null,
+      RIGHT: THREE.MOUSE.PAN
     };
     controls.touches = {
       ONE: THREE.TOUCH.ROTATE,
@@ -188,7 +188,7 @@
     let rollDrag = null;
     canvas.addEventListener("pointerdown", e => {
       if(e.button === 1) e.preventDefault();
-      if(e.button !== 2 || !controls.enabled || rollDrag) return;
+      if(e.button !== 1 || !controls.enabled || rollDrag) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       canvas.setPointerCapture(e.pointerId);
