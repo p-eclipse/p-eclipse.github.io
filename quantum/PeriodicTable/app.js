@@ -990,18 +990,7 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function updateOrbitTiltByAtomTheta() {
-  if (!isAtomViewActive()) return;
-
-  const { theta } = getAtomCameraSpherical();
-
-  const thetaRatio = THREE.MathUtils.clamp(
-    theta / ATOM_THETA_MAX,
-    0,
-    1
-  );
-
-  const northBlend = 1 - smoothstep(0, 1, thetaRatio);
+function updateOrbitTilt(northBlend) {
 
   for (const orbit of orbitGroups) {
     const baseX = orbit.userData.baseX ?? orbit.rotation.x;
@@ -1024,15 +1013,18 @@ function updateOrbitTiltByAtomTheta() {
 function animateAtom() {
   if (!atomGroup) return;
 
-  updateOrbitTiltByAtomTheta();
+  const { theta } = getAtomCameraSpherical();
+  // Allow for rounding when recovering the top angle from the camera offset.
+  const speedScale = smoothstep(ATOM_THETA_MIN + 1e-9, ATOM_THETA_MAX, theta);
+  updateOrbitTilt(1 - speedScale);
 
   for (const orbit of orbitGroups) {
-    orbit.rotation.z += orbit.userData.speed;
+    orbit.rotation.z += orbit.userData.speed * speedScale;
   }
 
   for (const electron of electronMeshes) {
     const u = electron.userData;
-    u.theta += u.speed;
+    u.theta += u.speed * speedScale;
 
     electron.position.set(
       Math.cos(u.theta) * u.radius,
