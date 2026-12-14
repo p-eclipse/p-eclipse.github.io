@@ -108,7 +108,11 @@
     <div class="sliderRow"><label for="timeSlider">재생 속도</label><input id="timeSlider" type="range" min="-2" max="2" step="0.001" value="0" list="timeStops"><output id="timeValue" class="value" for="timeSlider">1×</output></div>
     <datalist id="timeStops"><option value="-2"><option value="-1"><option value="-0.301"><option value="0"><option value="0.301"><option value="1"><option value="2"></datalist>
     <div class="row"><span id="timeConversion" title="1×의 기준은 M87*의 GM₀/c³입니다."></span><button id="pauseTime" type="button" class="lab-glass-button" aria-pressed="false">일시정지</button></div>
-    <div id="elapsedTime" class="value">경과 좌표시간 0초</div>
+    <div class="sliderRow" title="점광원의 반치폭(FWHM). 오른쪽으로 갈수록 선명합니다.">
+      <label for="resolutionSlider">관측 해상도</label>
+      <input id="resolutionSlider" type="range" min="0" max="100" value="100">
+      <output id="resolutionValue" class="value" for="resolutionSlider">원본</output>
+    </div>
     <div class="sliderRow"><label>격자 밝기</label><input id="gridBrightSlider" type="range" min="0.25" max="3.50" step="0.01" value="2.10"><span id="gridBrightValue" class="value">2.10</span></div>
   </section>
   <div class="badge lab-glass-label">Left drag: phi/theta · Right drag: pan · Wheel/Pinch: zoom</div>
@@ -151,7 +155,7 @@
 
     const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.04, 1600);
     camera.up.set(0, 0, 1);
-    camera.position.set(0, -31, 4.8);
+    camera.position.set(0, -31, 6.8);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -340,24 +344,24 @@
           }
 
           // Periodic azimuth coordinates keep the filaments seamless.
-          vec3 emission(float r, vec3 n, float los){
-            float x = clamp((r-uInner)/(OUTER-uInner),0.0,1.0);
-            // Blend two orbital modes so differential rotation never winds
-            // the texture into subpixel streaks during long sessions.
-            float omega = 2.8/(pow(r,1.5)+uSpinUnit);
-            float phase = atan(n.y,n.x) - uTime*.085;
-            float innerPhase = atan(n.y,n.x) - uTime*.24;
+          // Cross-fade shearing patches to keep the turbulence coherent over long runs.
+          float turbulence(float r, float phi, float omega, float z, float offset){
+            float age = fract(uTime / 32.0 + offset);
+            float phase = phi - omega * (age - .5) * 32.0;
             vec2 orbit = vec2(cos(phase),sin(phase));
-            float cloud = mix(noise(orbit*3.0 + r*.85),
-                              noise(vec2(cos(innerPhase),sin(innerPhase))*3.0+r*.85),
-                              smoothstep(.04,.24,omega));
-            float lane = r + .19*cloud + .045*sin(5.0*phase+r);
-            float strands = .52*noise(vec2(lane*4.0,orbit.x*2.0))
-                          + .32*noise(vec2(lane*12.0,orbit.y*4.0))
-                          + .16*noise(vec2(lane*32.0,orbit.x*6.0));
-            float flux = (.22 + 3.8*strands*strands)*(.55+cloud)
-                       * smoothstep(0.0,.055,x)*(1.0-smoothstep(.53,1.0,x))
-                       * exp(-3.3*x);
+            float lane = r + .34*sin(3.0*phase + r*.8) + .25*z;
+            vec2 q = 3.0*orbit + vec2(lane, .45*lane) + offset*53.0;
+            return .56*noise(q) + .29*noise(q*2.6 + lane) + .15*noise(q*6.2);
+          }
+
+          vec3 emission(float r, vec3 n, float los, float height){
+            float x = clamp((r-uInner)/(OUTER-uInner),0.0,1.0);
+            float omega = 1.0/(uBlackHoleM*(pow(r/uBlackHoleM,1.5)+uSpinUnit));
+            float phi = atan(n.y,n.x);
+            float blend = .5 + .5*cos(2.0*PI*uTime/32.0);
+            float cloud = mix(turbulence(r,phi,omega,height,0.0),
+                              turbulence(r,phi,omega,height,.5),blend);
+            float flux = (.18 + 3.2*cloud*cloud) * exp(-2.65*x);
             float compact = uBlackHoleM/r;
             float beta = min(.72,sqrt(compact/max(.2,1.0-2.0*compact)));
             float shift = sqrt(max(.05,(1.0-2.0*compact)*(1.0-beta*beta)))
@@ -397,26 +401,33 @@
             float transmission = 1.0;
             vec3 escape = rd;
             bool captured = true;
-            // Equatorial crossings repeat every pi in the orbital plane.
-            float crossing = atan(-axis.z,tangent.z+1e-7);
-            if(crossing<=0.0) crossing += PI;
-            for(int i=0;i<112;i++){
+            for(int i=0;i<160;i++){
               float h = min(.105,.048/max(abs(du),.001));
+              // Resolve the vertical density profile and bound radial changes per sample.
+              if(uDisk && u < mass/uInner*1.3){
+                h = min(h, min(.046, .055*max(u,mass/OUTER)/max(abs(du),.001)));
+              }
               float halfDu = du + .5*h*u*(3.0*u-1.0);
               float nextU = u + h*halfDu;
               du = halfDu + .5*h*nextU*(3.0*nextU-1.0);
-              if(uDisk && crossing <= angle+h){
-                float hitU = mix(u,nextU,(crossing-angle)/h);
-                if(hitU > mass/OUTER && hitU < mass/uInner){
-                  vec3 n = axis*cos(crossing)+tangent*sin(crossing);
-                  float r = mass/hitU;
-                  float los = clamp(-L*impact/r*sqrt(max(.01,1.0-2.0*hitU)),-1.0,1.0);
-                  light += transmission * emission(r,n,los);
-                  float opacity = smoothstep(uInner,uInner+.6,r)
-                                * (1.0-smoothstep(10.0,OUTER,r));
-                  transmission *= 1.0 - .91*opacity;
+              // Midpoint transfer through a flared, vertically stratified gas layer.
+              float midU = .5*(u+nextU);
+              if(uDisk && transmission > .002 && midU > mass/OUTER && midU < mass/uInner){
+                float r = mass/midU;
+                float midAngle = angle+.5*h;
+                vec3 n = axis*cos(midAngle)+tangent*sin(midAngle);
+                float scaleHeight = .052+.018*r/OUTER;
+                float height = n.z/scaleHeight;
+                if(abs(height)<3.5){
+                  float window = smoothstep(uInner,uInner+.55,r)
+                               * (1.0-smoothstep(.62*OUTER,OUTER,r));
+                  float density = exp(-.5*height*height)*window;
+                  float pathOverR = h*length(vec2(1.0,halfDu/midU));
+                  float opacity = 1.0-exp(-.23*density*pathOverR/scaleHeight);
+                  float los = clamp(-L*impact/r*sqrt(max(.01,1.0-2.0*midU)),-1.0,1.0);
+                  light += transmission*opacity*emission(r,n,los,height);
+                  transmission *= 1.0-opacity;
                 }
-                crossing += PI;
               }
               if(nextU <= 0.0){
                 angle += h*u/(u-nextU);
@@ -1017,12 +1028,19 @@
     const timeSlider = document.getElementById("timeSlider");
     const timeValue = document.getElementById("timeValue");
     const timeConversion = document.getElementById("timeConversion");
-    const elapsedTime = document.getElementById("elapsedTime");
+    const resolution = document.getElementById("resolutionSlider");
+    const resolutionValue = document.getElementById("resolutionValue");
+    resolution.addEventListener("input", () => {
+      // Gaussian point spread function in CSS pixels, FWHM = 2 sqrt(2 ln 2) sigma.
+      const width = 80 * (1 - resolution.valueAsNumber / 100) ** 2;
+      renderer.domElement.style.filter = width ? "blur(" + width / 2.35482 + "px)" : "none";
+      resolutionValue.textContent = width ? Number(width.toPrecision(2)) + "px" : "원본";
+      resolution.setAttribute("aria-valuetext", resolutionValue.textContent);
+    });
     const pauseTime = document.getElementById("pauseTime");
     const timeStops = [.01,.1,.5,1,2,10,100];
     let snapped = 1;
     let paused = false;
-    let elapsedSeconds = -1;
     const numberFormat = new Intl.NumberFormat("ko-KR", {maximumFractionDigits: 2});
     function updateTimeScale(){
       const raw = timeSlider.valueAsNumber;
@@ -1071,11 +1089,6 @@
       const dt = paused || document.hidden ? 0 : wallDelta * params.timeScale;
       controls.update();
       uniforms.uTime.value += dt;
-      const seconds = Math.floor(uniforms.uTime.value * REFERENCE_TIME_SECONDS);
-      if(seconds !== elapsedSeconds){
-        elapsedSeconds = seconds;
-        elapsedTime.textContent = "경과 좌표시간 " + seconds.toLocaleString("ko-KR") + "초";
-      }
       if(dt > 0 && gridGroup.visible){
         const M = uniforms.uBlackHoleM.value;
         for(const layer of infallGridLayers.children){
