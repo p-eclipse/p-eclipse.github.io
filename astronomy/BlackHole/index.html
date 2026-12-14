@@ -77,11 +77,11 @@
   <section class="hud lab-glass">
     <h1>Kerr Black Hole Visualizer</h1>
     <p>
-      일반상대성이론의 주요 해 중 하나인 Kerr metric을 따르는 블랙홀의 시각화입니다.
+      빛의 휘어짐과 강착원반을 보여 주는 회전 블랙홀 근사 모형입니다.
     </p>
   </section>
   <section class="controls lab-glass">
-    <div class="row"><label>3D 시공간 좌표축</label><button id="gridToggle" class="switch lab-glass-button on"></button></div>
+    <div class="row"><label>3D 시공간 좌표축</label><button id="gridToggle" class="switch lab-glass-button"></button></div>
     <div class="row"><label>중력렌즈 배경</label><button id="backgroundToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>강착원반</label><button id="diskToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>블랙홀 그림자</label><button id="shadowToggle" class="switch lab-glass-button on"></button></div>
@@ -120,7 +120,7 @@
 
     const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.04, 1600);
     camera.up.set(0, 0, 1);
-    camera.position.set(0, -24, 8.5);
+    camera.position.set(0, -31, 4.8);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -143,7 +143,7 @@
 
     const params = {
       background: true,
-      grid: true,
+      grid: false,
       disk: true,
       shadow: true,
       particles: true,
@@ -184,17 +184,26 @@
       return SCHWARZSCHILD_SHADOW_RS * schwarzschildRadiusWorld() * flatteningApprox;
     }
 
+    function diskInnerRadius(){
+      const a = spinUnit();
+      const z1 = 1 + Math.cbrt(1-a*a)*(Math.cbrt(1+a)+Math.cbrt(1-a));
+      const z2 = Math.sqrt(3*a*a+z1*z1);
+      const isco = kerrMassWorld()*(3+z2-Math.sqrt((3-z1)*(3+z1+2*z2)));
+      return Math.max(isco, kerrHorizonWorldRadius()+0.55);
+    }
+
     const uniforms = {
       uTime: { value: 0 },
-      uLensMass: { value: params.mass },
       uGridBright: { value: params.gridBright },
-      uCameraPos: { value: camera.position.clone() },
       uBlackHoleM: { value: kerrMassWorld() },
       uHorizonRadius: { value: kerrHorizonWorldRadius() },
       uShadowRadius: { value: kerrShadowWorldRadius() },
-      uScreenShadowRadius: { value: 0.28 },
+      uInner: { value: diskInnerRadius() },
+      uDisk: { value: params.disk },
+      uBackground: { value: params.background },
+      uBgMap: { value: makeFallbackBackgroundTexture() },
       uSpinUnit: { value: spinUnit() },
-      uShadowEnabled: { value: params.shadow ? 1 : 0 }
+      uShadowEnabled: { value: params.shadow }
     };
 
     function updateKerrUniforms(){
@@ -202,8 +211,7 @@
       uniforms.uHorizonRadius.value = kerrHorizonWorldRadius();
       uniforms.uShadowRadius.value = kerrShadowWorldRadius();
       uniforms.uSpinUnit.value = spinUnit();
-      uniforms.uShadowEnabled.value = params.shadow ? 1 : 0;
-      horizon.scale.setScalar(kerrShadowWorldRadius() / HORIZON_GEOMETRY_RADIUS);
+      uniforms.uInner.value = diskInnerRadius();
     }
 
     scene.add(new THREE.AmbientLight(0x8fa8ff, 0.12));
@@ -262,380 +270,162 @@
       img.src = url;
     }
 
-    const backgroundUniforms = {
-      uCameraPos: uniforms.uCameraPos,
-      uBlackHoleM: uniforms.uBlackHoleM,
-      uShadowRadius: uniforms.uShadowRadius,
-      uSpinUnit: uniforms.uSpinUnit,
-      uShadowEnabled: uniforms.uShadowEnabled,
-      uBgMap: { value: makeFallbackBackgroundTexture() }
-    };
-
-    const backgroundPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(120, 120, 1, 1),
+    // One camera ray per pixel. The optical pass also writes depth for the
+    // optional grid, jets and particles where rays fall into the shadow.
+    const optics = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: backgroundUniforms,
-        depthTest: false,
-        depthWrite: false,
-        transparent: false,
-        side: THREE.DoubleSide,
+        uniforms,
         vertexShader: `
-          varying vec3 vWorld;
+          varying vec3 vRay;
           void main(){
-            vec4 w = modelMatrix * vec4(position, 1.0);
-            vWorld = w.xyz;
-            gl_Position = projectionMatrix * viewMatrix * w;
+            vec2 xy = (position.xy + projectionMatrix[2].xy)
+                    / vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+            vRay = vec3(xy, -1.0) * mat3(viewMatrix);
+            gl_Position = vec4(position.xy, 0.0, 1.0);
           }
         `,
         fragmentShader: `
-          precision highp float;
-          varying vec3 vWorld;
+          varying vec3 vRay;
           uniform sampler2D uBgMap;
-          uniform vec3 uCameraPos;
-          uniform float uBlackHoleM;
-          uniform float uShadowRadius;
-          uniform float uSpinUnit;
-          uniform float uShadowEnabled;
+          uniform float uTime, uBlackHoleM, uSpinUnit, uInner, uShadowRadius;
+          uniform bool uBackground, uDisk, uShadowEnabled;
+          uniform mat4 projectionMatrix;
+          const float PI = 3.14159265;
+          const float OUTER = 17.0;
 
-          const float PI = 3.141592653589793;
-          const float TAU = 6.283185307179586;
-
-          vec2 dirToUV(vec3 d){
-            d = normalize(d);
-            return vec2(atan(d.y, d.x) / TAU + 0.5, asin(clamp(d.z, -1.0, 1.0)) / PI + 0.5);
+          float hash(vec2 p){
+            vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
+            q += dot(q, q.yzx + 33.33);
+            return fract((q.x + q.y) * q.z);
           }
 
-          vec3 rotateZ(vec3 p, float a){
-            float c = cos(a), s = sin(a);
-            return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
+          float noise(vec2 p){
+            vec2 i = floor(p), f = fract(p);
+            f = f*f*(3.0-2.0*f);
+            return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                       mix(hash(i+vec2(0,1)),hash(i+1.0),f.x), f.y);
+          }
+
+          // Periodic azimuth coordinates keep the filaments seamless.
+          vec3 emission(float r, vec3 n, float los){
+            float x = clamp((r-uInner)/(OUTER-uInner),0.0,1.0);
+            // Blend two orbital modes so differential rotation never winds
+            // the texture into subpixel streaks during long sessions.
+            float omega = 2.8/(pow(r,1.5)+uSpinUnit);
+            float phase = atan(n.y,n.x) - uTime*.085;
+            float innerPhase = atan(n.y,n.x) - uTime*.24;
+            vec2 orbit = vec2(cos(phase),sin(phase));
+            float cloud = mix(noise(orbit*3.0 + r*.85),
+                              noise(vec2(cos(innerPhase),sin(innerPhase))*3.0+r*.85),
+                              smoothstep(.04,.24,omega));
+            float lane = r + .19*cloud + .045*sin(5.0*phase+r);
+            float strands = .52*noise(vec2(lane*4.0,orbit.x*2.0))
+                          + .32*noise(vec2(lane*12.0,orbit.y*4.0))
+                          + .16*noise(vec2(lane*32.0,orbit.x*6.0));
+            float flux = (.22 + 3.8*strands*strands)*(.55+cloud)
+                       * smoothstep(0.0,.055,x)*(1.0-smoothstep(.53,1.0,x))
+                       * exp(-3.3*x);
+            float compact = uBlackHoleM/r;
+            float beta = min(.72,sqrt(compact/max(.2,1.0-2.0*compact)));
+            float shift = sqrt(max(.05,(1.0-2.0*compact)*(1.0-beta*beta)))
+                        / (1.0-beta*los);
+            float heat = clamp((1.0-x)*.78 + .46*(shift-.65)+.19*(cloud-.5),0.0,1.0);
+            vec3 tint = mix(vec3(1,.145,.026),vec3(1,.56,.205),heat);
+            tint = mix(tint,vec3(1,.93,.78),smoothstep(.70,1.0,heat));
+            return tint * flux * 2.65 * pow(shift,1.8);
+          }
+
+          vec3 sky(vec3 d){
+            vec2 uv = vec2(atan(d.y,d.x)/(2.0*PI),asin(clamp(d.z,-1.0,1.0))/PI)+.5;
+            return texture2D(uBgMap,uv).rgb * vec3(.24,.28,.38);
           }
 
           void main(){
-            vec3 ro = uCameraPos;
-            vec3 rd = normalize(vWorld - ro);
-
-            float h = max(dot(-ro, rd), 0.0);
-            vec3 closest = ro + rd * h;
-            float b = length(closest) + 0.16;
-            vec3 bendDir = normalize(-closest + vec3(0.0001));
-
-            float M = uBlackHoleM;
-            float bend = clamp((4.0 * M / b) * smoothstep(58.0, 2.4, b), 0.0, 1.52);
-            vec3 lensed = normalize(rd + bendDir * bend);
-
-            float spin01 = uSpinUnit;
-            float swirl = spin01 * M * M / (b * b + 0.85) * smoothstep(55.0, 1.8, b) * 5.5;
-            lensed = rotateZ(lensed, swirl);
-
-            vec3 col = texture2D(uBgMap, dirToUV(lensed)).rgb;
-
-            float shadow = 1.0 - smoothstep(uShadowRadius * 0.74, uShadowRadius * 1.16, b);
-            col *= 1.0 - uShadowEnabled * 0.84 * shadow;
-
-            float ring = exp(-pow((b - uShadowRadius * 1.16) / 0.74, 2.0));
-            col += ring * vec3(0.45, 0.62, 0.92) * 0.18;
-            col *= 0.76;
-            gl_FragColor = vec4(col, 1.0);
+            vec3 rd = normalize(vRay);
+            float distanceBH = max(length(cameraPosition),.001);
+            vec3 axis = cameraPosition/distanceBH;
+            float radial = dot(rd,axis);
+            vec3 tangent = rd - radial*axis;
+            float transverse = max(length(tangent),.00001);
+            tangent /= transverse;
+            // Schwarzschild orbit equation u'' = 3u² - u, u = M/r.
+            // Approximate spin by adjusting the critical impact parameter
+            // with the signed angular momentum about the rotation axis.
+            float L = cross(axis,tangent).z;
+            float critical = uShadowRadius + 1.65*uSpinUnit*uBlackHoleM*L;
+            float mass = critical / 5.19615242;
+            float u = mass/distanceBH;
+            float lapse = sqrt(max(.01,1.0-2.0*u));
+            float du = -u*radial*lapse/transverse;
+            float impact = distanceBH*transverse/lapse;
+            float width = max(.012,fwidth(impact-critical));
+            float angle = 0.0;
+            vec3 light = vec3(0);
+            float transmission = 1.0;
+            vec3 escape = rd;
+            bool captured = true;
+            // Equatorial crossings repeat every pi in the orbital plane.
+            float crossing = atan(-axis.z,tangent.z+1e-7);
+            if(crossing<=0.0) crossing += PI;
+            for(int i=0;i<112;i++){
+              float h = min(.105,.048/max(abs(du),.001));
+              float halfDu = du + .5*h*u*(3.0*u-1.0);
+              float nextU = u + h*halfDu;
+              du = halfDu + .5*h*nextU*(3.0*nextU-1.0);
+              if(uDisk && crossing <= angle+h){
+                float hitU = mix(u,nextU,(crossing-angle)/h);
+                if(hitU > mass/OUTER && hitU < mass/uInner){
+                  vec3 n = axis*cos(crossing)+tangent*sin(crossing);
+                  float r = mass/hitU;
+                  float los = clamp(-L*impact/r*sqrt(max(.01,1.0-2.0*hitU)),-1.0,1.0);
+                  light += transmission * emission(r,n,los);
+                  float opacity = smoothstep(uInner,uInner+.6,r)
+                                * (1.0-smoothstep(10.0,OUTER,r));
+                  transmission *= 1.0 - .91*opacity;
+                }
+                crossing += PI;
+              }
+              if(nextU <= 0.0){
+                angle += h*u/(u-nextU);
+                escape = axis*cos(angle)+tangent*sin(angle);
+                captured = false;
+                break;
+              }
+              angle += h;
+              u = nextU;
+              if(u >= .5) break;
+            }
+            bool shadow = captured && uShadowEnabled;
+            if(uBackground && !shadow) light += transmission*sky(escape);
+            if(uDisk){
+              // Narrow unresolved higher orders and diffuse scattering.
+              float edge = abs(impact-critical);
+              float rim = exp(-edge/width)*min(1.0,.048/width);
+              float halo = .14*exp(-edge/.32)+.045*exp(-edge/1.6);
+              float facing = smoothstep(.0,.18,-radial);
+              light += transmission*vec3(1,.58,.27)*(rim*.85+halo)*facing*(.86-.34*L);
+            }
+            float depth = max(.05,(-radial*distanceBH-sqrt(max(0.0,
+              critical*critical*lapse*lapse-distanceBH*distanceBH*transverse*transverse)))/length(vRay));
+            gl_FragDepth = shadow ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
+            gl_FragColor = vec4(light,1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
           }
         `
       })
     );
-    backgroundPlane.renderOrder = -100;
-    backgroundPlane.visible = params.background;
-    scene.add(backgroundPlane);
-
+    optics.frustumCulled = false;
+    optics.renderOrder = -100;
+    scene.add(optics);
     loadUpscaledBackgroundTexture(BG_IMAGE_URL, tex => {
-      const oldTex = backgroundUniforms.uBgMap.value;
-      backgroundUniforms.uBgMap.value = tex;
-      if(oldTex && oldTex !== tex) oldTex.dispose();
+      uniforms.uBgMap.value.dispose();
+      uniforms.uBgMap.value = tex;
     });
 
     const blackHoleGroup = new THREE.Group();
     scene.add(blackHoleGroup);
-
-    const horizon = new THREE.Mesh(
-      new THREE.SphereGeometry(2.05, 48, 24),
-      new THREE.ShaderMaterial({
-        depthWrite: true,
-        depthTest: true,
-        vertexShader: `
-          void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
-        `,
-        fragmentShader: `
-          void main(){
-            gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-          }
-        `
-      })
-    );
-    horizon.renderOrder = 2;
-    horizon.scale.setScalar(kerrShadowWorldRadius() / HORIZON_GEOMETRY_RADIUS);
-    blackHoleGroup.add(horizon);
-
-    const diskTracer = new THREE.Mesh(
-      new THREE.PlaneGeometry(120, 120, 1, 1),
-      new THREE.ShaderMaterial({
-        uniforms: uniforms,
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        vertexShader: `
-          varying vec3 vWorld;
-          varying vec2 vPlane;
-          void main(){
-            vPlane = position.xy / 60.0;
-            vec4 w = modelMatrix * vec4(position,1.0);
-            vWorld = w.xyz;
-            gl_Position = projectionMatrix * viewMatrix * w;
-          }
-        `,
-        fragmentShader: `
-          precision highp float;
-          varying vec3 vWorld;
-          varying vec2 vPlane;
-          uniform vec3 uCameraPos;
-          uniform float uTime;
-          uniform float uLensMass;
-          uniform float uBlackHoleM;
-          uniform float uHorizonRadius;
-          uniform float uShadowRadius;
-          uniform float uScreenShadowRadius;
-          uniform float uSpinUnit;
-          uniform float uShadowEnabled;
-          float eventHorizonRadius(){
-            return uHorizonRadius;
-          }
-          float iscoRadius(){
-            float M = uBlackHoleM;
-            float chi = clamp(uSpinUnit, 0.0, 0.998);
-            float chi2 = chi * chi;
-            float z1 = 1.0 + pow(1.0 - chi2, 1.0 / 3.0) * (pow(1.0 + chi, 1.0 / 3.0) + pow(1.0 - chi, 1.0 / 3.0));
-            float z2 = sqrt(3.0 * chi2 + z1 * z1);
-            return M * (3.0 + z2 - sqrt(max((3.0 - z1) * (3.0 + z1 + 2.0 * z2), 0.0)));
-          }
-          float apparentShadowRadius(){
-            return uShadowRadius;
-          }
-          const float R_OUT = 17.0;
-
-          float diskInnerRadius(){
-            float rISCO = iscoRadius();
-            return max(rISCO, eventHorizonRadius() + 0.55);
-          }
-
-          float softBand(float r, float center, float width){
-            return exp(-pow((r - center) / width, 2.0));
-          }
-
-          vec4 sampleDisk(vec3 p, vec3 rd, float order, float attenuation){
-            float r = length(p.xy);
-            float phi = atan(p.y, p.x);
-            float mainInner = diskInnerRadius();
-
-            float mainDiskWindow = smoothstep(mainInner - 0.03, mainInner + 0.05, r) * (1.0 - smoothstep(R_OUT - 4.0, R_OUT + 0.15, r));
-            float omega = 2.8 / pow(max(r, 2.7), 1.5);
-
-            float disk01 = clamp((r - mainInner) / max(R_OUT - mainInner, 0.001), 0.0, 1.0);
-            float ringField = 0.0;
-            ringField += 0.10 * softBand(r, mainInner + 0.46, 0.180);
-            ringField += 0.12 * softBand(r, mainInner + 0.92, 0.220);
-            ringField += 0.14 * softBand(r, mainInner + 1.50, 0.300);
-            ringField += 0.12 * softBand(r, mainInner + 2.14, 0.390);
-            ringField += 0.10 * softBand(r, mainInner + 2.25, 0.245);
-            ringField += 0.070 * softBand(r, mainInner + 3.10, 0.230);
-            ringField += 0.048 * softBand(r, mainInner + 4.25, 0.340);
-            ringField += 0.030 * softBand(r, mainInner + 5.82, 0.540);
-            ringField *= smoothstep(mainInner + 0.10, mainInner + 0.70, r);
-            ringField *= 1.0 - smoothstep(0.70, 1.0, disk01);
-            ringField = clamp(ringField * 1.72, 0.0, 0.72);
-
-            float slowAzimuth = 0.5 + 0.5 * sin(phi * 3.0 - uTime * omega * 2.2 + 0.45 * sin(r * 0.8));
-            float azimuthReach = smoothstep(mainInner + 0.80, mainInner + 2.60, r);
-            float azimuthMod = 0.97 + 0.03 * slowAzimuth * azimuthReach;
-
-            float innerRim = exp(-pow((r - mainInner) / 0.26, 2.0)) * step(mainInner - 0.1, r);
-            float smoothBody = 0.44 + 0.46 * ringField + 1.8 * innerRim;
-            float innerMist = exp(-pow((r - (mainInner + 2.8)) / 4.5, 2.0));
-            float density = mainDiskWindow * (smoothBody + 0.22 * innerMist) * azimuthMod;
-            float shadowInteriorFade = smoothstep(apparentShadowRadius() * 0.66, apparentShadowRadius() * 0.88, r);
-            density *= mix(1.0, shadowInteriorFade, uShadowEnabled);
-
-            float temp = pow(1.0 - smoothstep(mainInner, R_OUT, r), 1.58);
-            vec3 col = mix(vec3(0.98, .45, .24), vec3(1.0, .80, .62), temp);
-            col = mix(col, vec3(1.0, .94, .88), pow(temp, 2.30) * .82);
-            vec3 tangent = normalize(vec3(-sin(phi), cos(phi), 0.0));
-
-            float Mbh = uBlackHoleM;
-            float spin01 = uSpinUnit;
-            float aKerr = spin01 * Mbh;
-
-            float rH = eventHorizonRadius();
-            float rEff = max(r, rH + 0.18);
-            float localCompactness = clamp(Mbh / max(rEff, 0.001), 0.0, 0.48);
-
-            float betaSchw = sqrt(clamp(Mbh / max(rEff, 2.05 * Mbh), 0.0, 0.62));
-            float frameDraggingBeta = 0.85 * spin01 * localCompactness * localCompactness * smoothstep(10.5, 2.7, rEff);
-            float beta = clamp(betaSchw + frameDraggingBeta, 0.015, 0.88);
-            float gamma = inversesqrt(max(1.0 - beta * beta, 0.04));
-            float cosLOS = clamp(dot(tangent, -rd), -0.985, 0.985);
-            float doppler = 1.0 / max(gamma * (1.0 - beta * cosLOS), 0.16);
-
-            float cosThetaK = clamp(p.z / max(rEff, 0.001), -1.0, 1.0);
-            float sinThetaK = sqrt(max(1.0 - cosThetaK * cosThetaK, 0.0));
-            float rho2 = rEff * rEff + aKerr * aKerr * cosThetaK * cosThetaK;
-            float delta = rEff * rEff - 2.0 * Mbh * rEff + aKerr * aKerr;
-            float sigma2 = (rEff * rEff + aKerr * aKerr) * (rEff * rEff + aKerr * aKerr) - aKerr * aKerr * delta * sinThetaK * sinThetaK;
-            float gravShift = sqrt(clamp(rho2 * delta / max(sigma2, 0.001), 0.025, 1.0));
-            float gPhysical = doppler * gravShift;
-
-            float shiftGain = 1.06 + 0.70 * uLensMass + 2.2 * spin01 * smoothstep(9.5, 3.0, rEff);
-            float gShift = clamp(1.0 + (gPhysical - 1.0) * shiftGain, 0.10, 3.8);
-            float intensityShift = pow(max(gShift, 0.05), 4.2);
-
-            float edgeDust = smoothstep(R_OUT - 3.7, R_OUT - 0.28, r);
-            float softRim = smoothstep(R_OUT - 3.5, R_OUT - 0.62, r) * (1.0 - smoothstep(R_OUT - 0.70, R_OUT + 0.08, r));
-            float broadCloud = 0.86 + 0.14 * sin(r * 0.72 - uTime * (0.10 + 0.10 * spin01));
-            float outerTransparency = 1.0 - smoothstep(R_OUT - 4.6, R_OUT + 0.05, r);
-            float outerTransmission = mix(1.0, 0.62, edgeDust * (0.34 + 0.22 * smoothstep(0.45, 1.0, localCompactness + spin01 * 0.35)));
-            outerTransmission *= mix(1.0, 0.86, softRim * (1.0 - broadCloud));
-            float lensedW = clamp(order, 0.0, 1.0);
-            density *= mix(outerTransmission, 1.0, lensedW * 0.72);
-            density *= mix(1.0, outerTransparency, 0.82 * (1.0 - lensedW * 0.88));
-
-            float highlightBand = smoothstep(mainInner + 0.90, mainInner + 2.35, r) * (1.0 - smoothstep(R_OUT - 2.8, R_OUT - 0.65, r));
-            float highlightPhase = 4.0 * phi - uTime * omega * (8.0 + 5.0 * spin01) + r * 0.42;
-            float rotationHighlight = highlightBand * pow(smoothstep(0.58, 1.0, 0.5 + 0.5 * sin(highlightPhase)), 2.6);
-            rotationHighlight *= (0.24 + 0.72 * spin01) * (0.58 + 0.42 * smoothstep(-0.20, 0.86, cosLOS));
-            density *= 1.0 + 0.24 * rotationHighlight;
-
-            vec3 redShiftCol = vec3(1.0, 0.30, 0.13);
-            vec3 blueShiftCol = vec3(0.68, 0.88, 1.0);
-            col = mix(col, redShiftCol, smoothstep(1.02, 0.26, gShift) * (0.82 + 0.18 * uLensMass));
-            col = mix(col, blueShiftCol, smoothstep(1.04, 2.50, gShift) * (0.84 + 0.16 * spin01));
-            col = mix(col, vec3(1.0, 0.98, 0.94), smoothstep(1.20, 2.90, gShift) * 0.80);
-            col = mix(col, vec3(1.0, 0.94, 0.80), rotationHighlight * 0.64);
-
-            float beaming = 0.86 + 0.28 * intensityShift;
-            float innerBright = 1.0 + 0.42 * exp(-abs(r - (mainInner + 0.88)) * 0.70);
-            float orderFade = exp(-1.30 * order);
-            float alpha = density * beaming * innerBright * attenuation * orderFade;
-            alpha *= 0.78;
-            return vec4(col * alpha * (1.72 + 0.50 * intensityShift), alpha);
-          }
-
-          vec4 cinematicGlow(){
-            vec2 q = vPlane;
-            float spin01 = uSpinUnit;
-            float mass01 = clamp((uLensMass - 0.35) / 1.35, 0.0, 1.0);
-
-            // 관찰자 기울기: spin축(+z)에서 벗어난 정도. 극(+z)→0, 적도→1
-            // θ=0(face-on)에선 D형/비대칭이 물리적으로 0이어야 함
-            float camLen = max(length(uCameraPos), 0.001);
-            float inclW = length(uCameraPos.xy) / camLen;   // sin(inclination from spin axis)
-
-            float flowSide = q.x;
-            float approaching = smoothstep(-0.18, 0.72, flowSide) * spin01 * inclW;
-            float receding = smoothstep(-0.18, 0.92, -flowSide) * spin01 * inclW;
-
-            float shadowRadius = max(uScreenShadowRadius, 0.035);
-            float screenR = length(q);
-            // Kerr D-shape: inclW=0(face-on)이면 완전한 원, inclW=1(edge-on)이면 최대 D형
-            float dFrac = 0.5 + 0.5 * smoothstep(-shadowRadius, shadowRadius, q.x);
-            float dShapeR = shadowRadius * (1.0 + spin01 * inclW * 0.32 * (0.5 - dFrac));
-            float rimOffset = max(0.006, shadowRadius * 0.028) + 0.002 * mass01;
-            float photonRimRadius = dShapeR + rimOffset;
-            float photonRimWidth = max(0.0042, shadowRadius * mix(0.026, 0.014, spin01));
-            float photonRim = exp(-pow((screenR - photonRimRadius) / photonRimWidth, 2.0));
-            float photonOutside = smoothstep(dShapeR + 0.001, dShapeR + rimOffset * 0.82, screenR);
-            photonRim *= mix(1.0, photonOutside, uShadowEnabled);
-            photonRim *= 0.90 + 0.16 * smoothstep(0.03, 0.22, abs(q.y));
-
-            float relativisticBoost = 0.62 + approaching * (2.6 + 1.4 * spin01) + mass01 * 0.18 - receding * 0.60;
-            float intensity = photonRim * (1.18 + 0.26 * mass01) * relativisticBoost;
-
-            vec3 blueWhite = vec3(0.52, 0.80, 1.0);
-            vec3 warmWhite = vec3(1.0, 0.91, 0.84);
-            vec3 redWarm = vec3(1.0, 0.22, 0.08);
-            vec3 col = mix(redWarm, warmWhite, clamp(photonRim + 0.46, 0.0, 1.0));
-            col = mix(col, blueWhite, approaching * (0.82 + 0.50 * spin01));
-            col = mix(col, redWarm, receding * (0.75 + 0.25 * mass01));
-            col = mix(col, vec3(1.0, 0.94, 0.90), clamp(photonRim * 1.25, 0.0, 1.0));
-            return vec4(col * intensity * 1.18, clamp(intensity * 0.62, 0.0, 0.72));
-          }
-
-          void main(){
-            vec3 ro = uCameraPos;
-            vec3 rd = normalize(vWorld - ro);
-            vec3 p = ro;
-            float prevZ = p.z;
-            vec4 accum = vec4(0.0);
-            float M = uBlackHoleM;
-            float EH = eventHorizonRadius();
-            float travel = 0.0;
-            float order = 0.0;
-            float foregroundDisk = 0.0;
-
-            for(int i=0; i<72; i++){
-              float r = length(p);
-              if(r < EH) break;
-              float stepLen = clamp(0.060 * r + 0.070 * travel, 0.085, 3.35);
-              vec3 prev = p;
-              prevZ = p.z;
-
-              vec3 radialBend = -normalize(p) * (1.65 * M / max(r*r, 0.36));
-              vec3 frameDir = normalize(vec3(-p.y, p.x, 0.0) + vec3(0.0001,0.0,0.0));
-              float frame = 2.0 * uSpinUnit * M * M / max(r*r*r, 0.85);
-              rd = normalize(rd + radialBend * stepLen + frameDir * frame * stepLen * 0.24);
-              p += rd * stepLen;
-              travel += stepLen;
-
-              if((prevZ > 0.0 && p.z <= 0.0) || (prevZ < 0.0 && p.z >= 0.0)){
-                float f = abs(prevZ) / max(abs(prevZ - p.z), 0.00001);
-                vec3 hp = mix(prev, p, f);
-                float rr = length(hp.xy);
-                float mainStart = diskInnerRadius();
-                if(rr > mainStart && rr < R_OUT){
-                  float distanceComp = 1.0 / (1.0 + 0.004 * min(travel, 160.0));
-                  float travelFade = exp(-0.0011 * max(travel - 15.0, 0.0));
-                  vec4 c = sampleDisk(hp, rd, order, distanceComp * travelFade * (1.0 - accum.a));
-                  accum.rgb += c.rgb * (1.0 - accum.a);
-                  accum.a += c.a * (1.0 - accum.a);
-                  if(order < 0.5){
-                    float hitT = length(hp - ro);
-                    float centerT = max(dot(-ro, rd), 0.0);
-                    foregroundDisk = step(hitT, centerT);
-                  }
-                  order += 1.0;
-                  if(accum.a > 0.95) break;
-                }
-              }
-              if(travel > 240.0) break;
-            }
-
-            float dCutCamLen = max(length(uCameraPos), 0.001);
-            float dCutInclW = length(uCameraPos.xy) / dCutCamLen;
-            float dCutFrac = 0.5 + 0.5 * smoothstep(-uScreenShadowRadius, uScreenShadowRadius, vPlane.x);
-            float dCutR = uScreenShadowRadius * (1.0 + uSpinUnit * dCutInclW * 0.32 * (0.5 - dCutFrac));
-            float screenR = length(vPlane);
-            float shadowCut = smoothstep(dCutR - 0.006, dCutR + 0.018, screenR);
-            accum.rgb *= mix(1.0, shadowCut, uShadowEnabled * (1.0 - foregroundDisk));
-            accum.a *= mix(1.0, shadowCut, uShadowEnabled * (1.0 - foregroundDisk));
-
-            vec4 glow = cinematicGlow();
-            accum.rgb += glow.rgb * (1.0 - accum.a * 0.35);
-            accum.a = clamp(accum.a + glow.a * (1.0 - accum.a * 0.35), 0.0, 0.96);
-            if(accum.a < 0.004) discard;
-            gl_FragColor = vec4(accum.rgb, accum.a);
-          }
-        `
-      })
-    );
-    diskTracer.renderOrder = 20;
-    diskTracer.visible = params.disk;
-    diskTracer.material.visible = params.disk;
-    scene.add(diskTracer);
 
     function createJet(sign){
       const geo = new THREE.ConeGeometry(1.05, 22, 48, 1, true);
@@ -749,7 +539,7 @@
 
             float farClockRate = schwarzschildF(r0, horizon);
             float coordInfallRate = farClockRate * sqrt(clamp(horizon / max(r0, horizon + EPS), 0.0, 0.999));
-            float strongField = smoothstep(104.0, 8.0, r0);
+            float strongField = 1.0 - smoothstep(8.0, 104.0, r0);
             float qShift = motionAge * qSpan * 1.05 * strongField * coordInfallRate;
             float qAdv = max(qMin, q0 - qShift);
             float rAdv = invertRainCoord(qAdv, horizon);
@@ -783,7 +573,6 @@
             float viewDist = length(p - cameraPosition);
             float Rblock = 16.0 * 1.7320508;
             float viewFade = 1.0 - smoothstep(2.25 * Rblock, 3.0 * Rblock, viewDist);
-            float near = smoothstep(72.0, 4.0, r);
             float densityComp = clamp((r1*r1) / max(r0*r0, 1.0), 0.18, 1.0);
 
             vR = r;
@@ -801,7 +590,7 @@
             vec3 cy = vec3(0.92, 0.56, 0.30);
             vec3 cz = vec3(0.46, 0.86, 0.68);
             vec3 col = vAxis < 0.5 ? cx : (vAxis < 1.5 ? cy : cz);
-            col = mix(col, vec3(0.92, 0.98, 1.0), smoothstep(14.0, 3.0, vR) * 0.16);
+            col = mix(col, vec3(0.92, 0.98, 1.0), (1.0 - smoothstep(3.0, 14.0, vR)) * 0.16);
             gl_FragColor = vec4(col * 1.05, clamp(vAlpha, 0.0, 0.46));
           }
         `
@@ -1228,36 +1017,24 @@
       addParticleFromPointer(e);
     });
 
-    function setObjectVisible(target, visible){
-      if(!target) return;
-
-      target.visible = visible;
-
-      if(target.material){
-        target.material.visible = visible;
-      }
-
-      if(target.traverse){
-        target.traverse(obj => {
-          obj.visible = visible;
-          if(obj.material){
-            obj.material.visible = visible;
-          }
-        });
-      }
+    function updateVisibility(){
+      gridGroup.visible = params.grid;
+      uniforms.uBackground.value = params.background;
+      uniforms.uDisk.value = params.disk;
+      uniforms.uShadowEnabled.value = params.shadow;
     }
 
     function setDiskPerformanceMode(on){
-      diskPixelRatioBias = on ? (innerWidth < 760 ? 0.72 : 0.78) : 1;
+      diskPixelRatioBias = on ? (innerWidth < 760 ? 0.86 : 1.0) : 1;
       renderer.setPixelRatio(getRenderPixelRatio());
     }
 
-    function bindSwitch(id, key, target){
+    function bindSwitch(id, key){
       const el = document.getElementById(id);
       if(!el) return;
 
       el.classList.toggle("on", !!params[key]);
-      setObjectVisible(target, !!params[key]);
+      updateVisibility();
 
       el.addEventListener("pointerdown", e => {
         e.preventDefault();
@@ -1270,8 +1047,8 @@
 
         params[key] = !params[key];
         el.classList.toggle("on", params[key]);
-        setObjectVisible(target, params[key]);
-        if(key === "shadow") updateKerrUniforms();
+        updateVisibility();
+
         if(key === "disk") setDiskPerformanceMode(params[key]);
       }, true);
     }
@@ -1285,10 +1062,10 @@
       renderer.domElement.style.cursor = on ? "crosshair" : "default";
     }
 
-    bindSwitch("gridToggle","grid",gridGroup);
-    bindSwitch("backgroundToggle","background",backgroundPlane);
-    bindSwitch("diskToggle","disk",diskTracer);
-    bindSwitch("shadowToggle","shadow",horizon);
+    bindSwitch("gridToggle","grid");
+    bindSwitch("backgroundToggle","background");
+    bindSwitch("diskToggle","disk");
+    bindSwitch("shadowToggle","shadow");
     setDiskPerformanceMode(params.disk);
 
     document.getElementById("addParticleToggle").addEventListener("click", () => {
@@ -1305,7 +1082,7 @@
       });
     }
     bindSlider("spinSlider","spinValue","spin");
-    bindSlider("massSlider","massValue","mass",uniforms.uLensMass);
+    bindSlider("massSlider","massValue","mass");
     bindSlider("timeSlider","timeValue","timeScale");
     bindSlider("gridBrightSlider","gridBrightValue","gridBright",uniforms.uGridBright);
 
@@ -1323,36 +1100,11 @@
       requestAnimationFrame(resizeRenderer);
     });
 
-    const screenPlaneCenter = new THREE.Vector3();
-    const cameraForward = new THREE.Vector3();
-
     function animate(){
       requestAnimationFrame(animate);
       const dt=Math.min(clock.getDelta(), 0.033) * params.timeScale;
       controls.update();
       uniforms.uTime.value += dt;
-      uniforms.uCameraPos.value.copy(camera.position);
-      if(backgroundPlane.visible || diskTracer.visible){
-        camera.getWorldDirection(cameraForward).normalize();
-        const tracerDist = Math.max(8, camera.position.distanceTo(controls.target));
-        const fovRad = THREE.MathUtils.degToRad(camera.fov);
-        const frustumHeight = 2 * tracerDist * Math.tan(fovRad * 0.5);
-        const coverSize = frustumHeight * Math.max(camera.aspect, 1.0) * 1.55;
-        const coverScale = coverSize / 120;
-        uniforms.uScreenShadowRadius.value = THREE.MathUtils.clamp(kerrShadowWorldRadius() / Math.max(60 * coverScale, 0.001), 0.035, 0.85);
-        screenPlaneCenter.copy(camera.position).addScaledVector(cameraForward, tracerDist);
-        if(backgroundPlane.visible){
-          backgroundPlane.position.copy(screenPlaneCenter);
-          backgroundPlane.lookAt(camera.position);
-          backgroundPlane.scale.setScalar(coverScale);
-        }
-        if(diskTracer.visible){
-          diskTracer.position.copy(screenPlaneCenter);
-          diskTracer.lookAt(camera.position);
-          diskTracer.scale.setScalar(coverScale);
-        }
-      }
-
       updateUserParticles(dt);
       renderer.render(scene,camera);
     }
