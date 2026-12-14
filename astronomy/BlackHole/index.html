@@ -360,7 +360,7 @@
             return .56*noise(q) + .29*noise(q*2.6 + lane) + .15*noise(q*6.2);
           }
 
-          vec4 emission(float r, vec3 n, vec2 orbitSlope, float axial, float height, float column){
+          vec4 emission(float r, vec3 n, vec2 orbitSlope, float axial, float height, float column, vec2 observer){
             float x = clamp((r-uIsco)/(OUTER-uIsco),0.0,1.0);
             float R = r/uBlackHoleM;
             float a = uSpinUnit;
@@ -395,11 +395,19 @@
             vec2 ray = normalize(vec2(orbitSlope.x,orbitSlope.y*sqrt(delta)/R));
             ray.y *= clamp(-axial/max(.001,length(n.xy)),-1.0,1.0);
             float los = vPhi*ray.y-vIn*ray.x;
-            float shift = max(.0,alpha+drag*circumference*ray.y)*invGamma/max(.01,1.0-los);
-            float heat = clamp((1.0-x)*.78 + .46*(shift-.65)+.19*(cloud-.5),0.0,1.0);
+            // Local photon energy at the camera relative to the emitting ZAMO.
+            // E_obs = (E_inf - omega_obs Lz) / alpha_obs.
+            float energy = (alpha+(drag-observer.y)*circumference*ray.y)/observer.x;
+            float shift = max(.0,energy)*invGamma/max(.0001,1.0-los);
+            float heat = clamp((1.0-x)*.78 + .19*(cloud-.5),0.0,1.0);
             vec3 tint = mix(vec3(1,.145,.026),vec3(1,.56,.205),heat);
             tint = mix(tint,vec3(1,.93,.78),smoothstep(.70,1.0,heat));
-            return vec4(tint * flux * 2.65 * pow(shift,1.8), opacity);
+            // I_nu / nu^3 is invariant. For a thermal spectrum this gives
+            // B_nu(gT) / B_nu(T) at 650, 550 and 450 nm, applied to the gold palette.
+            float colorTemperature = mix(3300.0,6800.0,heat);
+            vec3 exponent = vec3(22135.0,26160.0,31973.0)/colorTemperature;
+            vec3 gain = (exp(exponent)-1.0)/(exp(min(exponent/max(shift,.001),vec3(60.0)))-1.0);
+            return vec4(tint * flux * 2.65 * gain, opacity);
           }
 
           vec3 sky(vec3 d){
@@ -411,6 +419,14 @@
             vec3 rd = normalize(vRay);
             float distanceBH = max(length(cameraPosition),.001);
             vec3 axis = cameraPosition/distanceBH;
+            // Finite-distance zero-angular-momentum observer, in units of M.
+            float cameraR = distanceBH/uBlackHoleM;
+            float r2a2 = cameraR*cameraR + uSpinUnit*uSpinUnit;
+            float cameraDelta = max(r2a2-2.0*cameraR,.00001);
+            float polarTerm = uSpinUnit*uSpinUnit*dot(axis.xy,axis.xy);
+            float area = r2a2*r2a2-cameraDelta*polarTerm;
+            vec2 observer = vec2(sqrt((r2a2-polarTerm)*cameraDelta/area),
+                                 2.0*uSpinUnit*cameraR/area);
             float radial = dot(rd,axis);
             vec3 tangent = rd - radial*axis;
             float transverse = max(length(tangent),.00001);
@@ -460,7 +476,7 @@
                   float density = exp(-.5*height*height)*window;
                   float pathOverR = h*length(vec2(1.0,halfDu/midU));
                   // Approximate local outgoing photon direction from the traced orbit.
-                  vec4 gas = emission(r,n,vec2(halfDu,midU),L,height,.23*density*pathOverR/scaleHeight);
+                  vec4 gas = emission(r,n,vec2(halfDu,midU),L,height,.23*density*pathOverR/scaleHeight,observer);
                   light += transmission*gas.a*gas.rgb;
                   transmission *= 1.0-gas.a;
                 }
@@ -626,14 +642,14 @@
       geo.setAttribute("initialRadius",new THREE.BufferAttribute(radii,1));
       const layer = new THREE.LineSegments(geo, mat);
       layer.frustumCulled = false;
-      const cycle = 8;
+      const cycle = 16;
       let age = layerOffset*cycle;
       let initialOffset = age;
       layer.advance = (dt,M,a,horizon) => {
         age += dt;
         const reset = age >= cycle;
         if(reset) age %= cycle;
-        layerUniforms.uFade.value = THREE.MathUtils.smoothstep(Math.min(age,cycle-age),0,1.5);
+        layerUniforms.uFade.value = THREE.MathUtils.smoothstep(Math.min(age,cycle-age),0,3);
         const data = positions.array;
         for(const {start,pos,indices} of orbits.values()){
           if(reset) pos.copy(start);
