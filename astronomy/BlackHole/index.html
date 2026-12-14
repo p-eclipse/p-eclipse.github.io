@@ -102,9 +102,13 @@
     <div class="row"><label>강착원반</label><button id="diskToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>블랙홀 그림자</label><button id="shadowToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>입자 추가 모드</label><button id="addParticleToggle" class="switch lab-glass-button"></button></div>
-    <div class="sliderRow"><label>블랙홀 질량</label><input id="massSlider" type="range" min="0.35" max="1.70" step="0.01" value="0.92"><span id="massValue" class="value">0.92</span></div>
-    <div class="sliderRow"><label>블랙홀 회전</label><input id="spinSlider" type="range" min="0" max="1.80" step="0.01" value="0.72"><span id="spinValue" class="value">0.72</span></div>
-    <div class="sliderRow"><label>관찰자 시간</label><input id="timeSlider" type="range" min="0.05" max="3.00" step="0.01" value="1.00"><span id="timeValue" class="value">1.00</span></div>
+    <div class="sliderRow"><label for="massSlider">질량 M / M87*</label><input id="massSlider" type="range" min="0.35" max="1.70" step="0.01" value="1.00"><span id="massValue" class="value">1.00</span></div>
+    <div class="sliderRow"><label for="spinSlider">각운동량 L / L₀</label><input id="spinSlider" type="range" min="0" max="1.10" step="0.01" value="1.00"><span id="spinValue" class="value">1.00</span></div>
+    <div class="value" id="spinInfo" title="M87* 기준 모형의 스핀은 χ₀ = 0.9로 가정합니다.">χ = 0.900</div>
+    <div class="sliderRow"><label for="timeSlider">재생 속도</label><input id="timeSlider" type="range" min="-2" max="2" step="0.001" value="0" list="timeStops"><output id="timeValue" class="value" for="timeSlider">1×</output></div>
+    <datalist id="timeStops"><option value="-2"><option value="-1"><option value="-0.301"><option value="0"><option value="0.301"><option value="1"><option value="2"></datalist>
+    <div class="row"><span id="timeConversion" title="1×의 기준은 M87*의 GM₀/c³입니다."></span><button id="pauseTime" type="button" class="lab-glass-button" aria-pressed="false">일시정지</button></div>
+    <div id="elapsedTime" class="value">경과 좌표시간 0초</div>
     <div class="sliderRow"><label>격자 밝기</label><input id="gridBrightSlider" type="range" min="0.25" max="3.50" step="0.01" value="2.10"><span id="gridBrightValue" class="value">2.10</span></div>
   </section>
   <div class="badge lab-glass-label">Left drag: phi/theta · Right drag: pan · Wheel/Pinch: zoom</div>
@@ -175,27 +179,28 @@
       shadow: true,
       particles: true,
       addParticleMode: false,
-      spin: 0.72,
-      mass: 0.92,
+      spin: 1,
+      mass: 1,
       timeScale: 1.00,
       gridBright: 2.10
     };
 
     const clock = new THREE.Clock();
-    const HORIZON_GEOMETRY_RADIUS = 2.05;
+    const REFERENCE_SPIN = 0.9;
+    const REFERENCE_TIME_SECONDS = 6.5e9 * 4.925490947e-6;
     const SCHWARZSCHILD_SHADOW_RS = 2.598076211;
     const MAX_KERR_SPIN = 0.998;
 
     function spinUnit(){
-      return THREE.MathUtils.clamp(params.spin / 1.8, 0, MAX_KERR_SPIN);
+      return Math.min(MAX_KERR_SPIN, REFERENCE_SPIN * params.spin / params.mass**2);
     }
 
     function schwarzschildRadiusWorld(){
-      return HORIZON_GEOMETRY_RADIUS * (0.72 + 0.30 * params.mass);
+      return 2 * kerrMassWorld();
     }
 
     function kerrMassWorld(){
-      return 0.5 * schwarzschildRadiusWorld();
+      return params.mass;
     }
 
     function kerrHorizonWorldRadius(){
@@ -580,7 +585,7 @@
       layer.advance = (dt,M,a,horizon) => {
         age += dt;
         const reset = age >= cycle;
-        if(reset) age -= cycle;
+        if(reset) age %= cycle;
         layerUniforms.uFade.value = THREE.MathUtils.smoothstep(Math.min(age,cycle-age),0,1.5);
         const data = positions.array;
         for(const {start,pos,indices} of orbits.values()){
@@ -726,7 +731,7 @@
       if(r0 <= horizon*1.0006 || dt <= 0) return;
       const sin2 = Math.max(0,1-(pos.z/r0)**2);
       const steps = Math.ceil(dt / .016);
-      const h = 6*dt/steps;
+      const h = dt/steps;
       let r=r0, phi=0;
       for(let i=0;i<steps;i++){
         let mid=r;
@@ -993,12 +998,56 @@
         params[key]=Number(input.value);
         value.textContent=params[key].toFixed(2);
         if(uniform) uniform.value=params[key];
-        if(key === "spin" || key === "mass") updateKerrUniforms();
+        if(key === "spin" || key === "mass") syncMetricControls();
       });
     }
     bindSlider("spinSlider","spinValue","spin");
     bindSlider("massSlider","massValue","mass");
-    bindSlider("timeSlider","timeValue","timeScale");
+    function syncMetricControls(){
+      const angularMomentum = document.getElementById("spinSlider");
+      const limit = MAX_KERR_SPIN * params.mass**2 / REFERENCE_SPIN;
+      angularMomentum.max = Math.floor(limit * 100) / 100;
+      params.spin = angularMomentum.valueAsNumber;
+      document.getElementById("spinValue").textContent = params.spin.toFixed(2);
+      document.getElementById("spinInfo").textContent = "χ = " + spinUnit().toFixed(3);
+      updateKerrUniforms();
+    }
+    syncMetricControls();
+
+    const timeSlider = document.getElementById("timeSlider");
+    const timeValue = document.getElementById("timeValue");
+    const timeConversion = document.getElementById("timeConversion");
+    const elapsedTime = document.getElementById("elapsedTime");
+    const pauseTime = document.getElementById("pauseTime");
+    const timeStops = [.01,.1,.5,1,2,10,100];
+    let snapped = 1;
+    let paused = false;
+    let elapsedSeconds = -1;
+    const numberFormat = new Intl.NumberFormat("ko-KR", {maximumFractionDigits: 2});
+    function updateTimeScale(){
+      const raw = timeSlider.valueAsNumber;
+      if(snapped !== null && Math.abs(raw-Math.log10(snapped)) >= .12) snapped = null;
+      if(snapped === null){
+        snapped = timeStops.find(stop => Math.abs(raw-Math.log10(stop)) <= .08) ?? null;
+      }
+      params.timeScale = snapped ?? 10**raw;
+      timeValue.textContent = numberFormat.format(params.timeScale) + "×";
+      timeSlider.setAttribute("aria-valuetext", timeValue.textContent);
+      const seconds = REFERENCE_TIME_SECONDS * params.timeScale;
+      const unit = seconds >= 3600 ? [3600,"시간"] : [60,"분"];
+      timeConversion.textContent = "화면 1초 = " + numberFormat.format(seconds/unit[0]) + unit[1];
+      timeConversion.title = numberFormat.format(seconds) + "초의 좌표시간";
+    }
+    timeSlider.addEventListener("input", updateTimeScale);
+    timeSlider.addEventListener("change", () => {
+      if(snapped !== null) timeSlider.value = Math.log10(snapped);
+    });
+    pauseTime.addEventListener("click", () => {
+      paused = !paused;
+      pauseTime.textContent = paused ? "재개" : "일시정지";
+      pauseTime.setAttribute("aria-pressed", String(paused));
+    });
+    updateTimeScale();
     bindSlider("gridBrightSlider","gridBrightValue","gridBright",uniforms.uGridBright);
 
     let resizeQueued = false;
@@ -1017,16 +1066,23 @@
 
     function animate(){
       requestAnimationFrame(animate);
-      const dt=Math.min(clock.getDelta(), 0.033) * params.timeScale;
+      // Skip time spent suspended rather than integrating a large jump on resume.
+      const wallDelta = Math.min(clock.getDelta(), 0.1);
+      const dt = paused || document.hidden ? 0 : wallDelta * params.timeScale;
       controls.update();
       uniforms.uTime.value += dt;
-      if(gridGroup.visible){
+      const seconds = Math.floor(uniforms.uTime.value * REFERENCE_TIME_SECONDS);
+      if(seconds !== elapsedSeconds){
+        elapsedSeconds = seconds;
+        elapsedTime.textContent = "경과 좌표시간 " + seconds.toLocaleString("ko-KR") + "초";
+      }
+      if(dt > 0 && gridGroup.visible){
         const M = uniforms.uBlackHoleM.value;
         for(const layer of infallGridLayers.children){
           layer.advance(dt,M,M*spinUnit(),uniforms.uHorizonRadius.value);
         }
       }
-      updateUserParticles(dt);
+      if(dt > 0) updateUserParticles(dt);
       renderer.render(scene,camera);
     }
     animate();
