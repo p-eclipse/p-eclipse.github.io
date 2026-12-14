@@ -115,7 +115,7 @@
     </div>
     <div class="sliderRow"><label>격자 밝기</label><input id="gridBrightSlider" type="range" min="0.25" max="3.50" step="0.01" value="2.10"><span id="gridBrightValue" class="value">2.10</span></div>
   </section>
-  <div class="badge lab-glass-label">좌클릭 드래그 · 공전　휠 드래그 · 평행이동　우클릭 상하 · θ 회전　휠 스크롤 · 확대/축소</div>
+  <div class="badge lab-glass-label">좌클릭 드래그 · 공전　휠 드래그 · 평행이동　우클릭 좌우 · 화면 회전　휠 스크롤 · 확대/축소</div>
   <div id="addModeBanner" class="addModeBanner">클릭: 시공간 격자를 따라 자유낙하하는 시험입자 생성</div>
 
   <script type="importmap">
@@ -180,10 +180,11 @@
     renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
 
     const canvas = renderer.domElement;
-    let pitchDrag = null;
+    let screenRoll = 0;
+    let rollDrag = null;
     canvas.addEventListener("pointerdown", e => {
       if(e.button === 1) e.preventDefault();
-      if(e.button !== 2 || !controls.enabled || pitchDrag) return;
+      if(e.button !== 2 || !controls.enabled || rollDrag) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       canvas.setPointerCapture(e.pointerId);
@@ -197,28 +198,19 @@
       camera.position.copy(eye);
       controls.target.copy(eye).add(forward);
       controls.update();
-      pitchDrag = {
-        id: e.pointerId, y: e.clientY, distance: forward.length(),
-        azimuth: Math.atan2(forward.y, forward.x),
-        theta: forward.angleTo(camera.up)
-      };
+      rollDrag = {id: e.pointerId, x: e.clientX, angle: screenRoll};
     }, true);
     canvas.addEventListener("pointermove", e => {
-      if(!pitchDrag || pitchDrag.id !== e.pointerId || !controls.enabled) return;
-      const {y, distance, azimuth, theta} = pitchDrag;
-      const delta = (e.clientY-y) * THREE.MathUtils.degToRad(camera.fov) / canvas.clientHeight;
-      const polar = THREE.MathUtils.clamp(theta+delta, .001, Math.PI-.001);
-      const horizontal = distance*Math.sin(polar);
-      controls.target.set(horizontal*Math.cos(azimuth), horizontal*Math.sin(azimuth),
-                          distance*Math.cos(polar)).add(camera.position);
-      controls.update();
+      if(!rollDrag || rollDrag.id !== e.pointerId || !controls.enabled) return;
+      const dx = e.clientX - rollDrag.x;
+      screenRoll = rollDrag.angle + dx * 2 * Math.PI / canvas.clientWidth;
     });
-    function endPitch(e){
-      if(pitchDrag?.id === e.pointerId) pitchDrag = null;
+    function endRoll(e){
+      if(rollDrag?.id === e.pointerId) rollDrag = null;
     }
-    canvas.addEventListener("pointerup", endPitch);
-    canvas.addEventListener("pointercancel", endPitch);
-    canvas.addEventListener("lostpointercapture", endPitch);
+    canvas.addEventListener("pointerup", endRoll);
+    canvas.addEventListener("pointercancel", endRoll);
+    canvas.addEventListener("lostpointercapture", endRoll);
 
     const params = {
       background: true,
@@ -1191,6 +1183,9 @@
       adaptResolution(wallDelta);
       const dt = document.hidden ? 0 : Math.min(wallDelta, .1) * params.timeScale;
       controls.update();
+      // OrbitControls rebuilds the unrolled view each frame. Positive local
+      // camera roll turns the visible scene clockwise.
+      camera.rotateZ(screenRoll);
       uniforms.uTime.value += dt;
       if(dt > 0 && gridGroup.visible){
         const M = uniforms.uBlackHoleM.value;
