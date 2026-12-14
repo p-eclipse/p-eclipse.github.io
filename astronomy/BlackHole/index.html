@@ -446,12 +446,9 @@
 
     function makeInfallGridLayer(layerOffset){
       const layerUniforms = {
-        uTime: uniforms.uTime,
         uGridBright: uniforms.uGridBright,
-        uBlackHoleM: uniforms.uBlackHoleM,
         uHorizonRadius: uniforms.uHorizonRadius,
-        uSpinUnit: uniforms.uSpinUnit,
-        uLayerOffset: { value: layerOffset }
+        uFade: { value: 0 }
       };
 
       const mat = new THREE.ShaderMaterial({
@@ -465,110 +462,14 @@
           varying float vR;
           varying float vAxis;
 
-          uniform float uTime;
-          uniform float uGridBright;
-          uniform float uBlackHoleM;
-          uniform float uHorizonRadius;
-          uniform float uSpinUnit;
-          uniform float uLayerOffset;
-
-          const float EPS = 0.0001;
-          const float TAU = 6.283185307179586;
-          const float CYCLE = 6.0;
-          const float FADE = 0.18;
-
-          float kerrR(vec3 p, float a){
-            float R2 = dot(p, p);
-            return sqrt(max(
-              0.5 * (R2 - a*a) + 0.5 * sqrt((R2 - a*a) * (R2 - a*a) + 4.0 * a*a * p.z * p.z),
-              0.001
-            ));
-          }
-
-          float rainCoord(float r, float rh){
-            float x = max(r / max(rh, EPS) - 1.0, 0.002);
-            return r + 2.0 * sqrt(max(rh * r, 0.0)) + rh * log(x);
-          }
-
-          float invertRainCoord(float q, float rh){
-            float r = max(rh + 0.75, q);
-            for(int i = 0; i < 5; i++){
-              float x = max(r / max(rh, EPS) - 1.0, 0.002);
-              float f = r + 2.0 * sqrt(max(rh * r, 0.0)) + rh * log(x) - q;
-              float df = 1.0 + sqrt(max(rh / max(r, EPS), 0.0)) + 1.0 / max(x, 0.002);
-              r = max(rh * 1.0006, r - f / max(df, 0.1));
-            }
-            return r;
-          }
-
-          float schwarzschildF(float r, float rh){
-            return clamp(1.0 - rh / max(r, rh + EPS), 0.0, 1.0);
-          }
-
-          vec3 rotateZ(vec3 p, float a){
-            float c = cos(a);
-            float s = sin(a);
-            return vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z);
-          }
-
+          uniform float uGridBright, uHorizonRadius, uFade;
+          attribute float initialRadius;
           void main(){
-            vec3 p0 = position;
-
-            float age = fract(uTime / CYCLE + uLayerOffset);
-
-            float fadeIn = smoothstep(0.00, FADE, age);
-            float fadeOut = 1.0 - smoothstep(1.0 - FADE, 1.0, age);
-            float lifeAlpha = max(0.10, fadeIn * fadeOut);
-            float motionAge = smoothstep(0.08, 0.92, age);
-
-            float M = uBlackHoleM;
-            float spin01 = uSpinUnit;
-            float a = spin01 * M;
-            float r0 = kerrR(p0, a);
+            vec3 p = position;
+            float r = length(p);
             float horizon = uHorizonRadius;
-
-            vec3 radial0 = normalize(p0 + vec3(EPS));
-            float cosTheta0 = clamp(p0.z / max(r0, EPS), -1.0, 1.0);
-            float sinTheta0 = sqrt(max(1.0 - cosTheta0*cosTheta0, 0.0));
-            float rho20 = r0*r0 + a*a*cosTheta0*cosTheta0;
-
-            float qMin = rainCoord(horizon * 1.0006, horizon);
-            float qMax = rainCoord(104.0, horizon);
-            float qSpan = qMax - qMin;
-            float q0 = rainCoord(max(r0, horizon + 0.08), horizon);
-
-            float farClockRate = schwarzschildF(r0, horizon);
-            float coordInfallRate = farClockRate * sqrt(clamp(horizon / max(r0, horizon + EPS), 0.0, 0.999));
-            float strongField = 1.0 - smoothstep(8.0, 104.0, r0);
-            float qShift = motionAge * qSpan * 1.05 * strongField * coordInfallRate;
-            float qAdv = max(qMin, q0 - qShift);
-            float rAdv = invertRainCoord(qAdv, horizon);
-
-            float r1 = mix(r0, rAdv, strongField);
-            vec3 p = radial0 * r1;
-
-            float r = kerrR(p, a);
-            float cosTheta = clamp(p.z / max(r, EPS), -1.0, 1.0);
-            float sinTheta = sqrt(max(1.0 - cosTheta*cosTheta, 0.0));
-            float rho2 = r*r + a*a*cosTheta*cosTheta;
-            float Delta = r*r - 2.0*M*r + a*a;
-            float Sigma2 = (r*r + a*a) * (r*r + a*a) - a*a * Delta * sinTheta * sinTheta;
-
-            float omega = 2.0 * M * a * r / max(Sigma2, 0.25);
-            float equatorWeight = pow(sinTheta, 1.35);
-            float dragAge = motionAge;
-            float coordClock = schwarzschildF(r, horizon);
-            float dragAngle = omega * 44.0 * strongField * equatorWeight * dragAge * coordClock;
-            p = rotateZ(p, dragAngle);
-
-            float lapseLike = sqrt(max(2.0 * M * r / max(rho2, 0.08), 0.0));
-            vec3 radial = normalize(p + vec3(EPS));
-            float squeeze = strongField * motionAge * coordClock * lapseLike * 0.22 / max(r - horizon + 1.55, 0.55);
-            squeeze = min(squeeze, max(r - horizon - 0.24, 0.0));
-            p -= radial * squeeze;
-            p.z *= 1.0 - strongField * motionAge * coordClock * lapseLike * 0.018 * equatorWeight;
-
-            r = kerrR(p, a);
+            float lifeAlpha = uFade;
+            float r1 = r, r0 = initialRadius;
             float horizonMask = smoothstep(horizon + 0.42, horizon + 1.38, r);
             float viewDist = length(p - cameraPosition);
             float Rblock = 16.0 * 1.7320508;
@@ -627,7 +528,48 @@
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
       geo.setAttribute("axisId", new THREE.Float32BufferAttribute(axes, 1));
-      return new THREE.LineSegments(geo, mat);
+      // Axisymmetry: vertices at equal radius and latitude share one orbit.
+      const orbits = new Map();
+      const radii = new Float32Array(axes.length);
+      const initial = geo.attributes.position.array.slice();
+      const positions = geo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+      for(let i=0; i<initial.length; i+=3){
+        const x=initial[i], y=initial[i+1], z=Math.abs(initial[i+2]);
+        const rho=Math.hypot(x,y);
+        radii[i/3]=Math.hypot(rho,z);
+        const key=rho.toFixed(5)+','+z;
+        if(!orbits.has(key)){
+          const start = new THREE.Vector3(rho,0,z);
+          orbits.set(key,{start, pos:start.clone(), indices:[]});
+        }
+        orbits.get(key).indices.push(i);
+      }
+      geo.setAttribute("initialRadius",new THREE.BufferAttribute(radii,1));
+      const layer = new THREE.LineSegments(geo, mat);
+      layer.frustumCulled = false;
+      const cycle = 8;
+      let age = layerOffset*cycle;
+      let initialOffset = age;
+      layer.advance = (dt,M,a,horizon) => {
+        age += dt;
+        const reset = age >= cycle;
+        if(reset) age -= cycle;
+        layerUniforms.uFade.value = THREE.MathUtils.smoothstep(Math.min(age,cycle-age),0,1.5);
+        const data = positions.array;
+        for(const {start,pos,indices} of orbits.values()){
+          if(reset) pos.copy(start);
+          advanceFrame(pos,reset ? age : dt+initialOffset,M,a,horizon);
+          const c=pos.x/start.x, sn=pos.y/start.x;
+          for(const i of indices){
+            data[i]=initial[i]*c-initial[i+1]*sn;
+            data[i+1]=initial[i]*sn+initial[i+1]*c;
+            data[i+2]=Math.sign(initial[i+2])*pos.z;
+          }
+        }
+        initialOffset = 0;
+        positions.needsUpdate = true;
+      };
+      return layer;
     }
 
     const infallGridLayers = new THREE.Group();
@@ -680,6 +622,7 @@
       `
     });
     const userPointMesh = new THREE.Points(userPointGeo, userPointMat);
+    userPointMesh.frustumCulled = false;
     particleGroup.add(userPointMesh);
 
     const userTrailPositions = new Float32Array(USER_MAX * (USER_STEPS - 1) * 2 * 3);
@@ -713,6 +656,7 @@
       `
     });
     const userTrail = new THREE.LineSegments(userTrailGeo, userTrailMat);
+    userTrail.frustumCulled = false;
     particleGroup.add(userTrail);
 
     function redshiftedWhiteColor(g, out){
@@ -748,87 +692,41 @@
       return Math.sqrt(THREE.MathUtils.clamp(rho2 * delta / sigma2, 0.000001, 1));
     }
 
-    function rainCoordinate(r, horizon){
-      const x = Math.max(r / horizon - 1, 0.002);
-      return r + 2 * Math.sqrt(horizon * r) + horizon * Math.log(x);
-    }
-
-    function invertRainCoordinate(q, horizon){
-      let r = Math.max(horizon + 0.75, q);
-      for(let i = 0; i < 5; i++){
-        const x = Math.max(r / horizon - 1, 0.002);
-        const f = rainCoordinate(r, horizon) - q;
-        const df = 1 + Math.sqrt(horizon / Math.max(r, 0.0001)) + 1 / x;
-        r = Math.max(horizon * 1.0006, r - f / Math.max(df, 0.1));
+    // Kerr rain observers (E=1, Lz=Q=0), Boyer-Lindquist coordinate time.
+    // Display r,theta,phi as spherical coordinates in the Euclidean scene.
+    function advanceFrame(pos,dt,M,a,horizon){
+      const r0 = pos.length();
+      if(r0 <= horizon*1.0006 || dt <= 0) return;
+      const sin2 = Math.max(0,1-(pos.z/r0)**2);
+      const steps = Math.ceil(dt / .016);
+      const h = 6*dt/steps;
+      let r=r0, phi=0;
+      for(let i=0;i<steps;i++){
+        let mid=r;
+        for(let stage=0;stage<2;stage++){
+          const rr=mid*mid+a*a;
+          const delta=rr-2*M*mid;
+          const sigma=rr*rr-a*a*delta*sin2;
+          const speed=Math.sqrt(2*M*mid*rr)*delta/sigma;
+          if(stage===0) mid=r-.5*h*speed;
+          else {
+            r=Math.max(horizon*1.0006,r-h*speed);
+            phi+=h*2*M*a*mid/sigma;
+          }
+        }
       }
-      return r;
+      pos.multiplyScalar(r/r0).applyAxisAngle(zAxis,phi);
     }
 
-    console.assert(
-      Math.abs(invertRainCoordinate(rainCoordinate(12, 2), 2) - 12) < 0.001,
-      "Rain-coordinate inversion failed"
-    );
-
-    const lensDirCache = new THREE.Vector3();
-    const lensClosestCache = new THREE.Vector3();
-    const lensAwayCache = new THREE.Vector3();
-    const lensFrameCache = new THREE.Vector3();
-    const lensApparentCache = new THREE.Vector3();
     const userCamDirCache = new THREE.Vector3();
     const userTangentCache = new THREE.Vector3();
     const userVelocityDirCache = new THREE.Vector3();
     const userNextPosCache = new THREE.Vector3();
-    const userCoordVelCache = new THREE.Vector3();
-    const userLensTargetCache = new THREE.Vector3();
-    const zAxis = new THREE.Vector3(0, 0, 1);
-
-    function advanceGridFreeFall(source, out, dt, M, a, horizon){
-      const r = Math.max(source.length(), horizon + 0.08);
-      const cosTheta = THREE.MathUtils.clamp(source.z / r, -1, 1);
-      const sinTheta2 = Math.max(0, 1 - cosTheta * cosTheta);
-      const delta = r * r - 2 * M * r + a * a;
-      const sigma2 = Math.max((r * r + a * a) ** 2 - a * a * delta * sinTheta2, 0.25);
-      const coordinateClock = THREE.MathUtils.clamp(1 - horizon / r, 0, 1);
-      const strongField = 1 - THREE.MathUtils.smoothstep(r, 8, 104);
-      const qMin = rainCoordinate(horizon * 1.0006, horizon);
-      const qSpan = rainCoordinate(104, horizon) - qMin;
-      const rainBeta = Math.sqrt(THREE.MathUtils.clamp(horizon / r, 0, 0.999));
-      const q = rainCoordinate(r, horizon) - qSpan * 1.05 * strongField * coordinateClock * rainBeta * dt / 6;
-      const nextR = Math.max(horizon * 1.0006, invertRainCoordinate(Math.max(qMin, q), horizon));
-      const omega = 2 * M * a * r / sigma2;
-      const frameDrag = omega * (44 / 6) * strongField * Math.pow(Math.sqrt(sinTheta2), 1.35) * coordinateClock * dt;
-      return out.copy(source).setLength(nextR).applyAxisAngle(zAxis, frameDrag);
-    }
-
-    function lensedParticlePosition(source, out){
-      const camToSource = lensDirCache.copy(source).sub(camera.position);
-      const dist = Math.max(camToSource.length(), 0.001);
-      const rd = camToSource.multiplyScalar(1 / dist);
-      const h = THREE.MathUtils.clamp(-camera.position.dot(rd), 0, dist);
-      const closest = lensClosestCache.copy(camera.position).addScaledVector(rd, h);
-      const b = Math.max(closest.length(), 0.08);
-      const M = kerrMassWorld();
-      const shadowRadius = kerrShadowWorldRadius();
-      const lensWindow = 1 - THREE.MathUtils.smoothstep(b, shadowRadius * 0.82, shadowRadius * 5.5);
-      const bend = THREE.MathUtils.clamp(4 * M / b, 0, 1.18) * lensWindow * 0.20;
-      const away = lensAwayCache.copy(closest);
-      if(away.lengthSq() < 1e-6) away.set(1, 0, 0);
-      away.normalize();
-      const frame = lensFrameCache.set(-closest.y, closest.x, 0);
-      if(frame.lengthSq() < 1e-6) frame.set(0, 1, 0);
-      frame.normalize().multiplyScalar(spinUnit() * bend * 0.32);
-      const apparentDir = lensApparentCache.copy(rd).addScaledVector(away, bend).add(frame).normalize();
-      out.copy(camera.position).addScaledVector(apparentDir, dist);
-
-      if(!params.shadow) return 1;
-      const occulted = h > 0 && h < dist;
-      if(!occulted) return 1;
-      return THREE.MathUtils.smoothstep(b, shadowRadius * 0.78, shadowRadius * 1.05);
-    }
+    const zAxis = new THREE.Vector3(0,0,1);
 
     function addUserParticle(pos){
       if(userParticles.length >= USER_MAX) userParticles.shift();
-      const minR = Math.max(eventHorizonWorldRadius() * 3.4, kerrShadowWorldRadius() * 1.18);
+      const minR = eventHorizonWorldRadius() + 0.1;
       let p = pos.clone();
       if(!Number.isFinite(p.x) || p.lengthSq() < 0.0001){
         camera.getWorldDirection(userNextPosCache).normalize();
@@ -839,9 +737,6 @@
         pos: p,
         vel: new THREE.Vector3(),
         hist: Array.from({length: USER_STEPS}, () => p.clone()),
-        visualHist: Array.from({length: USER_STEPS}, () => p.clone()),
-        histAlpha: new Float32Array(USER_STEPS).fill(1),
-        visualPos: p.clone(),
         color: new THREE.Color(1, 1, 1),
         opacity: 1,
         age: 0,
@@ -857,7 +752,7 @@
         return;
       }
 
-      const h = Math.min(dt, 0.024);
+      const h = dt;
       const spin01 = spinUnit();
       const M = kerrMassWorld();
       const aKerr = spin01 * M;
@@ -879,10 +774,9 @@
           p.vel.multiplyScalar(0.0);
           p.pos.setLength(freezeRadius);
         } else {
-          advanceGridFreeFall(p.pos, userNextPosCache, h, M, aKerr, EH);
-          userCoordVelCache.copy(userNextPosCache).sub(p.pos).multiplyScalar(1 / Math.max(h, 0.0001));
-          p.vel.copy(userCoordVelCache);
-          p.pos.copy(userNextPosCache);
+          userNextPosCache.copy(p.pos);
+          advanceFrame(p.pos,h,M,aKerr,EH);
+          p.vel.copy(p.pos).sub(userNextPosCache).multiplyScalar(1/Math.max(h,1e-6));
 
           if(p.pos.length() <= freezeRadius + 1e-5){
             p.horizonFrozen = true;
@@ -909,14 +803,12 @@
 
         const gShift = THREE.MathUtils.clamp(doppler * gravShift, 0.0004, 2.0);
         redshiftedWhiteColor(gShift, p.color);
-        const lensAlpha = lensedParticlePosition(p.pos, userLensTargetCache);
-        p.visualPos.copy(userLensTargetCache);
         const intrinsicAlpha = THREE.MathUtils.clamp(
           0.96 * Math.pow(THREE.MathUtils.clamp(gShift / 0.52, 0, 1), 1.55),
           0,
           1
         );
-        p.opacity = intrinsicAlpha * lensAlpha;
+        p.opacity = intrinsicAlpha;
 
         if(gShift < 0.006 || p.opacity < 0.003 || newR > 220 || p.age > 120 || !Number.isFinite(p.pos.x)){
           userParticles.splice(i, 1);
@@ -932,25 +824,21 @@
       const trailVertexCount = pointCount * (USER_STEPS - 1) * 2;
       for(let i=0;i<userParticles.length;i++){
         const p = userParticles[i];
-        userPointPositions[i*3+0] = p.visualPos.x;
-        userPointPositions[i*3+1] = p.visualPos.y;
-        userPointPositions[i*3+2] = p.visualPos.z;
+        userPointPositions[i*3+0] = p.pos.x;
+        userPointPositions[i*3+1] = p.pos.y;
+        userPointPositions[i*3+2] = p.pos.z;
         userPointColors[i*3+0] = p.color.r;
         userPointColors[i*3+1] = p.color.g;
         userPointColors[i*3+2] = p.color.b;
         userPointAlpha[i] = p.opacity;
 
-        for(let j=0;j<USER_STEPS;j++){
-          p.histAlpha[j] = lensedParticlePosition(p.hist[j], p.visualHist[j]);
-        }
-
         for(let j=0;j<USER_STEPS-1;j++){
           const seg = (i*(USER_STEPS-1)+j)*2;
           const base = seg*3;
-          const a = p.visualHist[j];
-          const b = p.visualHist[j+1];
-          const fadeA = (1 - j / (USER_STEPS-1)) * 0.72 * p.opacity * p.histAlpha[j];
-          const fadeB = (1 - (j+1) / (USER_STEPS-1)) * 0.72 * p.opacity * p.histAlpha[j+1];
+          const a = p.hist[j];
+          const b = p.hist[j+1];
+          const fadeA = (1 - j / (USER_STEPS-1)) * 0.72 * p.opacity;
+          const fadeB = (1 - (j+1) / (USER_STEPS-1)) * 0.72 * p.opacity;
           userTrailPositions[base+0] = a.x;
           userTrailPositions[base+1] = a.y;
           userTrailPositions[base+2] = a.z;
@@ -1002,7 +890,7 @@
         ok = true;
       }
       if(ok){
-        const minR = Math.max(eventHorizonWorldRadius() * 3.4, kerrShadowWorldRadius() * 1.18);
+        const minR = eventHorizonWorldRadius() + 0.1;
         if(clickPoint.lengthSq() < 0.0001){
           clickPoint.copy(clickRaycaster.ray.origin).addScaledVector(clickRaycaster.ray.direction, Math.max(14, minR));
         }
@@ -1105,6 +993,12 @@
       const dt=Math.min(clock.getDelta(), 0.033) * params.timeScale;
       controls.update();
       uniforms.uTime.value += dt;
+      if(gridGroup.visible){
+        const M = uniforms.uBlackHoleM.value;
+        for(const layer of infallGridLayers.children){
+          layer.advance(dt,M,M*spinUnit(),uniforms.uHorizonRadius.value);
+        }
+      }
       updateUserParticles(dt);
       renderer.render(scene,camera);
     }
