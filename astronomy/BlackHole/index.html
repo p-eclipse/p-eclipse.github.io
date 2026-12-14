@@ -682,8 +682,8 @@
       geo.setAttribute("initialRadius",new THREE.BufferAttribute(radii,1));
       const layer = new THREE.LineSegments(geo, mat);
       layer.frustumCulled = false;
-      // Alternate layers every 16 seconds, overlapping only for the handoff.
-      const cycle = 32;
+      // Begin each replacement one second earlier for a softer handoff.
+      const cycle = 30;
       let age = layerOffset*cycle;
       let initialOffset = age;
       layer.advance = (dt,M,a,horizon) => {
