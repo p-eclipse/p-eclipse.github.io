@@ -115,7 +115,7 @@
     </div>
     <div class="sliderRow"><label>격자 밝기</label><input id="gridBrightSlider" type="range" min="0.25" max="3.50" step="0.01" value="2.10"><span id="gridBrightValue" class="value">2.10</span></div>
   </section>
-  <div class="badge lab-glass-label">Left drag: phi/theta · Right drag: pan · Wheel/Pinch: zoom</div>
+  <div class="badge lab-glass-label">좌클릭 드래그 · 공전　휠 드래그 · 평행이동　우클릭 상하 · θ 회전　휠 스크롤 · 확대/축소</div>
   <div id="addModeBanner" class="addModeBanner">클릭: 시공간 격자를 따라 자유낙하하는 시험입자 생성</div>
 
   <script type="importmap">
@@ -170,14 +170,55 @@
     controls.target.set(0, 0.0, 0);
     controls.mouseButtons = {
       LEFT: THREE.MOUSE.ROTATE,
-      MIDDLE: THREE.MOUSE.DOLLY,
-      RIGHT: THREE.MOUSE.PAN
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: null
     };
     controls.touches = {
       ONE: THREE.TOUCH.ROTATE,
       TWO: THREE.TOUCH.DOLLY_PAN
     };
     renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+
+    const canvas = renderer.domElement;
+    let pitchDrag = null;
+    canvas.addEventListener("pointerdown", e => {
+      if(e.button === 1) e.preventDefault();
+      if(e.button !== 2 || !controls.enabled || pitchDrag) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      canvas.setPointerCapture(e.pointerId);
+
+      // Clear residual orbit/pan inertia without moving the camera.
+      const eye = camera.position.clone();
+      const forward = controls.target.clone().sub(eye);
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = true;
+      camera.position.copy(eye);
+      controls.target.copy(eye).add(forward);
+      controls.update();
+      pitchDrag = {
+        id: e.pointerId, y: e.clientY, distance: forward.length(),
+        azimuth: Math.atan2(forward.y, forward.x),
+        theta: forward.angleTo(camera.up)
+      };
+    }, true);
+    canvas.addEventListener("pointermove", e => {
+      if(!pitchDrag || pitchDrag.id !== e.pointerId || !controls.enabled) return;
+      const {y, distance, azimuth, theta} = pitchDrag;
+      const delta = (e.clientY-y) * THREE.MathUtils.degToRad(camera.fov) / canvas.clientHeight;
+      const polar = THREE.MathUtils.clamp(theta+delta, .001, Math.PI-.001);
+      const horizontal = distance*Math.sin(polar);
+      controls.target.set(horizontal*Math.cos(azimuth), horizontal*Math.sin(azimuth),
+                          distance*Math.cos(polar)).add(camera.position);
+      controls.update();
+    });
+    function endPitch(e){
+      if(pitchDrag?.id === e.pointerId) pitchDrag = null;
+    }
+    canvas.addEventListener("pointerup", endPitch);
+    canvas.addEventListener("pointercancel", endPitch);
+    canvas.addEventListener("lostpointercapture", endPitch);
 
     const params = {
       background: true,
@@ -995,7 +1036,7 @@
     }
 
     renderer.domElement.addEventListener("pointerdown", (e) => {
-      if(!params.addParticleMode) return;
+      if(!params.addParticleMode || e.button !== 0) return;
       e.preventDefault();
       addParticleFromPointer(e);
     });
