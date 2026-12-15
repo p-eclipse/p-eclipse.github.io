@@ -146,9 +146,10 @@
       if(e.code === "KeyH" && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing) uiToggle.click();
     });
     let pixelBudget = 1100000;
+    let observationScale = 1.15;
     let sampleTime = 0, sampleFrames = 0;
     function getRenderPixelRatio(){
-      return Math.min(devicePixelRatio || 1, 1.15, Math.sqrt(pixelBudget/(innerWidth*innerHeight)));
+      return Math.min(devicePixelRatio || 1, observationScale, Math.sqrt(pixelBudget/(innerWidth*innerHeight)));
     }
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "default" });
     renderer.setPixelRatio(getRenderPixelRatio());
@@ -288,7 +289,26 @@
       return isco;
     }
 
+    // Cache the integer lattice used by every turbulence octave. Wrap signed
+    // coordinates around zero so sampling is continuous across the texture seam.
+    function makeNoiseLattice(){
+      const size = 512, data = new Uint8Array(size*size);
+      const f = Math.fround;
+      const fract = x => x-Math.floor(x);
+      for(let i=0;i<data.length;i++){
+        const x = (i%size)-size/2, y = Math.floor(i/size)-size/2;
+        const a = fract(f(x*f(.1031))), b = fract(f(y*f(.1030))), c = fract(f(x*f(.0973)));
+        const k = f(f(f(a*f(b+f(33.33)))+f(b*f(c+f(33.33))))+f(c*f(a+f(33.33))));
+        data[i] = Math.round(255*fract(f(f(f(a+k)+f(b+k))*f(c+k))));
+      }
+      const tex = new THREE.DataTexture(data,size,size,THREE.RedFormat);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
     const uniforms = {
+      uNoise: { value: makeNoiseLattice() },
       uTime: { value: 0 },
       uGridBright: { value: params.gridBright },
       uBlackHoleM: { value: kerrMassWorld() },
@@ -383,24 +403,17 @@
         `,
         fragmentShader: `
           varying vec3 vRay;
-          uniform sampler2D uBgMap;
+          uniform sampler2D uBgMap, uNoise;
           uniform float uTime, uBlackHoleM, uSpinUnit, uIsco, uHorizonRadius;
           uniform bool uBackground, uDisk, uJet, uShadowEnabled;
           uniform mat4 projectionMatrix;
           const float PI = 3.14159265;
           uniform float uDiskRadius;
 
-          float hash(vec2 p){
-            vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
-            q += dot(q, q.yzx + 33.33);
-            return fract((q.x + q.y) * q.z);
-          }
-
           float noise(vec2 p){
             vec2 i = floor(p), f = fract(p);
             f = f*f*(3.0-2.0*f);
-            return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-                       mix(hash(i+vec2(0,1)),hash(i+1.0),f.x), f.y);
+            return texture2D(uNoise,(i+f+256.5)/512.0).r;
           }
 
           // Periodic azimuth coordinates keep the filaments seamless.
@@ -549,30 +562,38 @@
             vec3 pos = axis, light = vec3(0);
             float transmission = 1.0;
             float maxStep = .095/sqrt(max(4.0,dot(v,v)+aa));
+            // In a co-rotating basis only emission and escape need azimuth.
+            float azimuth = 0.0;
+            float accel = u*(coeff.x+u*(coeff.y+u*coeff.z));
             bool captured = false;
             for(int i=0;i<192;i++){
               float h = min(maxStep,.035/max(abs(du),.001));
               if((uDisk || uJet) && u>.9*outerU)
                 h = min(.6*h,.085*u/max(abs(du),.001));
               if(du<0.0) h=min(h,-u/du*1.0001);
-              float halfDu = du+.5*h*u*(coeff.x+u*(coeff.y+u*coeff.z));
+              float halfDu = du+.5*h*accel;
               float nextU = u+h*halfDu;
               float midU = max(.5*(u+nextU),1e-7);
               float D = max(1.0-2.0*midU+aa*midU*midU,.00001);
               float rot = -h*a*midU*(2.0-a*lambda*midU)/D;
-              mat2 turn = mat2(cos(rot),sin(rot),-sin(rot),cos(rot));
               vec3 zAxis = vec3(0,0,1);
               v += .5*h*aa*pos.z*(zAxis-pos.z*pos);
               // Great-circle drift between polar potential kicks.
-              float speed = length(v);
-              float sn = sin(h*speed), cs = cos(h*speed);
-              vec3 nextPos = cs*pos+sn*v/max(speed,1e-8);
-              v = cs*v-speed*sn*pos;
-              nextPos.xy = turn*nextPos.xy;
-              v.xy = turn*v.xy;
+              // h*|v| <= .095, so the omitted terms are below float precision.
+              float vv = dot(v,v), t2 = h*h*vv;
+              float sincH = h*(1.0+t2*(-1.0/6.0+t2/120.0));
+              float cs = 1.0+t2*(-.5+t2/24.0);
+              vec3 nextPos = cs*pos+sincH*v;
+              v = cs*v-vv*sincH*pos;
               v += .5*h*aa*nextPos.z*(zAxis-nextPos.z*nextPos);
-              if((uJet || uDisk) && transmission>.002 && midU>outerU && midU<innerU){
+              float midZ = abs(pos.z+nextPos.z)*.5;
+              bool inJet = uJet && midZ>.69;
+              bool inDisk = uDisk && midZ<.25 && midU*uDiskRadius>1.0;
+              if((inJet || inDisk) && transmission>.002 && midU>outerU && midU<innerU){
                 vec3 n = normalize(pos+nextPos);
+                float phiMid = azimuth+.5*rot;
+                float c = cos(phiMid), s = sin(phiMid);
+                n.xy = mat2(c,s,-s,c)*n.xy;
                 float R = 1.0/midU, r = R*uBlackHoleM;
                 float st = max(length(n.xy),1e-6);
                 float sigma = R*R+aa*n.z*n.z;
@@ -595,14 +616,20 @@
                   transmission *= 1.0-gas.a;
                 }
               }
+              azimuth += rot;
               pos = nextPos;
               u = nextU;
               if(u<=0.0) break;
               if(u>=innerU){ captured=true; break; }
-              du = halfDu+.5*h*u*(coeff.x+u*(coeff.y+u*coeff.z));
+              accel = u*(coeff.x+u*(coeff.y+u*coeff.z));
+              du = halfDu+.5*h*accel;
             }
             bool shadow = captured && uShadowEnabled;
-            if(uBackground && !shadow) light += transmission*sky(captured ? rd : pos);
+            if(uBackground && !shadow){
+              float c = cos(azimuth), s = sin(azimuth);
+              pos.xy = mat2(c,s,-s,c)*pos.xy;
+              light += transmission*sky(captured ? rd : pos);
+            }
             float depth = max(.05,-radial*distanceBH/length(vRay));
             gl_FragDepth = shadow ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
             gl_FragColor = vec4(light,1.0);
@@ -757,6 +784,8 @@
         layerUniforms.uFade.value =
           THREE.MathUtils.smoothstep(age,0,3) *
           (1-THREE.MathUtils.smoothstep(age,16,19));
+        layer.visible = age < 19;
+        if(!layer.visible) return;
         const data = positions.array;
         for(const {start,pos,indices} of orbits.values()){
           if(reset) pos.copy(start);
@@ -1148,16 +1177,17 @@
     }
 
     function adaptResolution(delta){
-      if(document.hidden || delta <= 0 || delta > .25) return;
+      if(document.hidden || delta <= 0 || delta > 1) return;
       sampleTime += delta;
       sampleFrames++;
       if(sampleTime < .9) return;
       const fps = sampleFrames / sampleTime;
       sampleTime = sampleFrames = 0;
       const current = renderer.getPixelRatio();
+      if(current >= observationScale && fps >= 47) return;
       const pixels = innerWidth * innerHeight * current * current;
       if(fps < 47) pixelBudget = Math.max(320000, pixels * .76);
-      else if(fps > 57) pixelBudget = Math.min(params.disk ? 1100000 : 2400000, pixels * 1.09);
+      else if(fps > 57) pixelBudget = Math.min(params.disk || params.jet ? 1100000 : 2400000, pixels * 1.09);
       const next = getRenderPixelRatio();
       if(Math.abs(next/current - 1) > .025) renderer.setPixelRatio(next);
     }
@@ -1182,7 +1212,7 @@
         el.classList.toggle("on", params[key]);
         updateVisibility();
 
-        if(key === "disk") setDiskPerformanceMode(params[key]);
+        if(key === "disk" || key === "jet") setDiskPerformanceMode(params.disk || params.jet);
       }, true);
     }
 
@@ -1237,6 +1267,11 @@
     resolution.addEventListener("input", () => {
       // Gaussian point spread function in CSS pixels, FWHM = 2 sqrt(2 ln 2) sigma.
       const width = 80 * (1 - resolution.valueAsNumber / 100) ** 2;
+      // Keep at least eight samples across the observation beam.
+      observationScale = Math.max(.4,Math.min(1.15,8/Math.max(width,1)));
+      const ratio = getRenderPixelRatio();
+      if(Math.abs(renderer.getPixelRatio()-ratio)>.025 || (width===0 && ratio!==renderer.getPixelRatio()))
+        renderer.setPixelRatio(ratio);
       renderer.domElement.style.filter = width ? "blur(" + width / 2.35482 + "px)" : "none";
       resolutionValue.textContent = width ? Number(width.toPrecision(2)) + "px" : "원본";
       resolution.setAttribute("aria-valuetext", resolutionValue.textContent);
