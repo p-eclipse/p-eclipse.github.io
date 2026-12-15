@@ -667,7 +667,15 @@
       }
     `;
 
-    function makeInfallGridLayer(layerOffset){
+    const gridCount = 3, interval = 3.5, fade = 2.5, fadeDelay = 0.5;
+    const cycle = gridCount * interval;
+    function gridWeight(age){
+      return age < interval
+        ? THREE.MathUtils.smootherstep(age,0,fade)
+        : 1-THREE.MathUtils.smootherstep(age,interval+fadeDelay,interval+fadeDelay+fade);
+    }
+
+    function makeInfallGridLayer(index){
       const layerUniforms = {
         uGridBright: uniforms.uGridBright,
         uHorizonRadius: uniforms.uHorizonRadius,
@@ -770,18 +778,14 @@
       geo.setAttribute("initialRadius",new THREE.BufferAttribute(radii,1));
       const layer = new THREE.LineSegments(geo, mat);
       layer.frustumCulled = false;
-      // Wait for the incoming grid to reach full opacity. Recycle
-      // only while invisible, without interpolating falling vertices backwards.
-      const interval = 5, fade = 1.25, cycle = 2*interval;
-      let age = layerOffset*cycle;
+      // Recycle only while invisible so falling vertices never jump back on screen.
+      let age = index * interval;
       let initialOffset = age;
       layer.advance = (dt,M,a,horizon,fadeDt=dt) => {
         age += fadeDt;
         const reset = age >= cycle;
         if(reset) age %= cycle;
-        const alpha = age < interval
-          ? THREE.MathUtils.smootherstep(age,0,fade)
-          : 1-THREE.MathUtils.smootherstep(age,interval+fade,interval+2*fade);
+        const alpha = gridWeight(age);
         layerUniforms.uFade.value = alpha;
         layer.visible = alpha > 0;
         if(reset){
@@ -806,8 +810,7 @@
     }
 
     const infallGridLayers = new THREE.Group();
-    infallGridLayers.add(makeInfallGridLayer(0.00));
-    infallGridLayers.add(makeInfallGridLayer(0.50));
+    for(let i=0;i<gridCount;i++) infallGridLayers.add(makeInfallGridLayer(i));
     gridGroup.add(infallGridLayers);
 
     const particleGroup = new THREE.Group();
@@ -1388,9 +1391,15 @@
       uniforms.uTime.value += dt;
       if(dt > 0 && gridGroup.visible){
         const M = uniforms.uBlackHoleM.value;
+        let totalWeight = 0;
         for(const layer of infallGridLayers.children){
           // Keep fast playback from compressing the handoff into a flash.
           layer.advance(dt,M,M*spinUnit(),uniforms.uHorizonRadius.value,Math.min(dt,.1,wallDelta*2));
+          totalWeight += layer.material.uniforms.uFade.value;
+        }
+        // Keep the combined grid brightness stable during overlapping fades.
+        for(const layer of infallGridLayers.children){
+          layer.material.uniforms.uFade.value /= totalWeight;
         }
       }
       if(dt > 0) updateUserParticles(dt);
