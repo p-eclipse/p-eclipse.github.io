@@ -432,7 +432,7 @@
           }
 
           // Optically thin synchrotron proxy, in gravitational radii.
-          vec3 jetEmission(float R, vec3 n, float photonZ, float ds){
+          vec3 jetEmission(float R, vec3 n, float photonZ, float photonPhi, float ds){
             float z = R*abs(n.z);
             if(z < 2.4 || z >= 36.0) return vec3(0);
             float radius = .79*pow(z,.58);
@@ -441,10 +441,32 @@
             float sheath = exp(-14.0*(q-.79)*(q-.79));
             float profile = sheath + .23*exp(-3.0*q*q);
             float beta = .36+.44*(1.0-exp(-z/14.0));
-            float doppler = sqrt(1.0-beta*beta)/(1.0-beta*sign(n.z)*photonZ);
-            float g = doppler*sqrt(max(0.0,1.0-2.0/R));
-            float phase = z-.48*uTime/uBlackHoleM;
-            float knots = 1.0+.18*sin(1.7*phase-4.0*q)+.12*sin(.71*phase+q);
+            // Kerr ZAMO frame in GM/c² and GM/c³ units, at both poles.
+            float a = uSpinUnit;
+            float s = length(n.xy);
+            float delta = R*R-2.0*R+a*a;
+            float sigma = R*R+a*a*n.z*n.z;
+            float A = (R*R+a*a)*(R*R+a*a)-a*a*delta*s*s;
+            float drag = 2.0*a*R/A;
+            float alpha = sqrt(delta*sigma/A);
+            float lever = s*sqrt(A/sigma);
+            // Assume field lines rotate at half the horizon rate. Allow
+            // plasma to slip outside the light cylinder, in the local frame.
+            float omegaF = .25*a/(1.0+sqrt(1.0-a*a));
+            float x = (omegaF-drag)*lever/alpha;
+            float vPhi = x/(1.0+x*x);
+            float los = beta*sign(n.z)*photonZ + vPhi*photonPhi;
+            float doppler = sqrt(1.0-beta*beta-vPhi*vPhi)/(1.0-los);
+            float g = (alpha+drag*lever*photonPhi)*doppler;
+            // Advect a rotating emissivity pattern along the sheath. The
+            // winding per unit length follows the field/plasma angular slip.
+            float timeM = uTime/uBlackHoleM;
+            float phi = atan(n.y,n.x+1e-8);
+            float twist = (omegaF-drag)*x*x/(1.0+x*x)*(z-2.4)/(alpha*beta);
+            float helix = phi-omegaF*timeM+twist;
+            float phase = z-.48*timeM;
+            float knots = 1.0+.18*sin(1.7*phase-4.0*q)+.12*sin(.71*phase+q)
+              +.32*sheath*cos(2.0*helix+q);
             float fade = smoothstep(2.4,5.5,z)*(1.0-smoothstep(23.0,36.0,z));
             float power = .065*uSpinUnit*uSpinUnit*pow(6.0/z,1.8);
             return mix(vec3(.6,.79,1),vec3(.28,.56,1),sheath)
@@ -569,7 +591,8 @@
                   float path = length(vec2(1.0,slope));
                   float photonZ = clamp((slope*n.z-angularZ)/path,-1.0,1.0);
                   float R = r/uBlackHoleM;
-                  light += transmission*jetEmission(R,n,photonZ,h*R*path);
+                  float photonPhi = -L/(path*max(length(n.xy),1e-6));
+                  light += transmission*jetEmission(R,n,photonZ,photonPhi,h*R*path);
                 }
                 if(uDisk && r<outerRadius && abs(height)<3.5){
                   float window = 1.0-smoothstep(.62*outerRadius,outerRadius,r);
