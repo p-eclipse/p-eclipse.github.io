@@ -418,7 +418,8 @@
 
           // Periodic azimuth coordinates keep the filaments seamless.
           // Cross-fade shearing patches to keep the turbulence coherent over long runs.
-          float turbulence(float r, float phi, float omega, float inflow, float z, float offset){
+          float turbulence(float r, float phi, float omega, float inflow, float z, float offset, vec3 weights){
+            if(weights.x == 0.0) return .5;
             float age = fract(uTime / 32.0 + offset);
             float elapsed = (age - .5) * 32.0;
             // Backtrace the patch locally along the inward spiral.
@@ -427,7 +428,11 @@
             vec2 orbit = vec2(cos(phase),sin(phase));
             float lane = r + .34*sin(3.0*phase + r*.8) + .25*z;
             vec2 q = 3.0*orbit + vec2(lane, .45*lane) + offset*53.0;
-            return .56*noise(q) + .29*noise(q*2.6 + lane) + .15*noise(q*6.2);
+            // Unresolved octaves contribute their mean instead of aliasing into rings.
+            float cloud = .5 + weights.x*(noise(q*.72)-.5);
+            if(weights.y > 0.0) cloud += weights.y*(noise(q*2.6 + lane)-.5);
+            if(weights.z > 0.0) cloud += weights.z*(noise(q*6.2)-.5);
+            return cloud;
           }
 
           // Optically thin synchrotron proxy, in gravitational radii.
@@ -472,7 +477,7 @@
               * (power*profile*fade*knots*pow(g,2.6)*ds);
           }
 
-          vec4 emission(float r, vec3 n, vec2 ray, float height, float column, vec2 observer){
+          vec4 emission(float r, float phi, float span, vec2 ray, float height, float column, vec2 observer){
             float x = clamp((r-uIsco)/(uDiskRadius*uBlackHoleM-uIsco),0.0,1.0);
             float R = r/uBlackHoleM;
             float a = uSpinUnit;
@@ -497,9 +502,10 @@
             float vIn = radialMomentum*invGamma;
             float inflow = ur*alpha*invGamma;
             float blend = .5 + .5*cos(2.0*PI*uTime/32.0);
-            float phi = atan(n.y,n.x);
-            float cloud = mix(turbulence(r,phi,omega,inflow,height,0.0),
-                              turbulence(r,phi,omega,inflow,height,.5),blend);
+            vec3 weights = vec3(.56,.29,.15) *
+              (1.0-smoothstep(vec3(.32),vec3(1.55),span*vec3(.62,3.3,6.4)));
+            float cloud = mix(turbulence(r,phi,omega,inflow,height,0.0,weights),
+                              turbulence(r,phi,omega,inflow,height,.5,weights),blend);
 
             // Steady mass flux: faster radial transport thins the plunging gas.
             float opacity = 1.0-exp(-column*drift/ur);
@@ -568,8 +574,9 @@
             bool captured = false;
             for(int i=0;i<192;i++){
               float h = min(maxStep,.035/max(abs(du),.001));
-              if((uDisk || uJet) && u>.9*outerU)
-                h = min(.6*h,.085*u/max(abs(du),.001));
+              // Refine only near emitting latitudes, with a full step of clearance.
+              if(u>.9*outerU && ((uDisk && abs(pos.z)<.35) || (uJet && abs(pos.z)>.59)))
+                h = min((uJet ? .6 : .72)*h,.085*u/max(abs(du),.001));
               if(du<0.0) h=min(h,-u/du*1.0001);
               float halfDu = du+.5*h*accel;
               float nextU = u+h*halfDu;
@@ -592,8 +599,6 @@
               if((inJet || inDisk) && transmission>.002 && midU>outerU && midU<innerU){
                 vec3 n = normalize(pos+nextPos);
                 float phiMid = azimuth+.5*rot;
-                float c = cos(phiMid), s = sin(phiMid);
-                n.xy = mat2(c,s,-s,c)*n.xy;
                 float R = 1.0/midU, r = R*uBlackHoleM;
                 float st = max(length(n.xy),1e-6);
                 float sigma = R*R+aa*n.z*n.z;
@@ -603,6 +608,8 @@
                 float pp = lambda*sigma*midU/(st*local*sqrt(areaR));
                 float pathOverR = h*local*sqrt(sigma);
                 if(uJet && abs(n.z)>.70){
+                  float c = cos(phiMid), s = sin(phiMid);
+                  n.xy = mat2(c,s,-s,c)*n.xy;
                   float pz = pr*n.z-(nextPos.z-pos.z)*midU/(h*local);
                   light += transmission*jetEmission(R,n,clamp(pz,-1.0,1.0),pp,R*pathOverR);
                 }
@@ -611,7 +618,9 @@
                 if(uDisk && r<outerRadius && abs(height)<3.5){
                   float window = 1.0-smoothstep(.62*outerRadius,outerRadius,r);
                   float density = exp(-.5*height*height)*window;
-                  vec4 gas = emission(r,n,vec2(pr,pp),height,.23*density*pathOverR/scaleHeight,observer);
+                  // Estimate the radial and orbital texture distance covered by this step.
+                  float span = abs(nextU-u)*r/midU + 3.0*(sqrt(t2)+abs(rot));
+                  vec4 gas = emission(r,atan(n.y,n.x)+phiMid,span,vec2(pr,pp),height,.23*density*pathOverR/scaleHeight,observer);
                   light += transmission*gas.a*gas.rgb;
                   transmission *= 1.0-gas.a;
                 }
