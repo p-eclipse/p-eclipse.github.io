@@ -670,8 +670,6 @@
     function makeInfallGridLayer(layerOffset){
       const layerUniforms = {
         uGridBright: uniforms.uGridBright,
-        uBlackHoleM: uniforms.uBlackHoleM,
-        uSpinUnit: uniforms.uSpinUnit,
         uHorizonRadius: uniforms.uHorizonRadius,
         uFade: { value: 0 }
       };
@@ -682,7 +680,6 @@
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         vertexShader: `
-          ${overlayLens}
           attribute float axisId;
           varying float vAlpha;
           varying float vR;
@@ -705,7 +702,7 @@
             vR = r;
             vAxis = axisId;
             vAlpha = uGridBright * 0.32 * lifeAlpha * horizonMask * viewFade * densityComp;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(projectSource(p), 1.0);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
         fragmentShader: `
