@@ -444,7 +444,6 @@
           // Periodic azimuth coordinates keep the filaments seamless.
           // Cross-fade shearing patches to keep the turbulence coherent over long runs.
           float turbulence(float r, float phi, float omega, float inflow, float z, float offset, vec3 weights){
-            if(weights.x == 0.0) return .5;
             float age = fract(uTime / 32.0 + offset);
             float elapsed = (age - .5) * 32.0;
             // Backtrace the patch locally along the inward spiral.
@@ -454,10 +453,16 @@
             float lane = r + .34*sin(3.0*phase + r*.8) + .25*z;
             vec2 q = 3.0*orbit + vec2(lane, .45*lane) + offset*53.0;
             // Unresolved octaves contribute their mean instead of aliasing into rings.
-            float cloud = .5 + weights.x*(noise(q*.72)-.5);
+            float cloud = .5;
+            if(weights.x > 0.0) cloud += weights.x*(noise(q*.72)-.5);
             if(weights.y > 0.0) cloud += weights.y*(noise(q*2.6 + lane)-.5);
             if(weights.z > 0.0) cloud += weights.z*(noise(q*6.2)-.5);
-            return cloud;
+            // Advect small, slightly sheared plasma knots with the same gas.
+            // Reuse the filtered lattice. Subtract the mean squared value of bilinearly filtered noise.
+            vec2 knot = vec2(orbit.x*orbit.x-orbit.y*orbit.y,2.0*orbit.x*orbit.y);
+            vec2 grainUV = knot*(r*5.3) + orbit*7.0 + vec2(3.7*z,-2.4*z) + offset*137.0;
+            float grain = texture2D(uNoise,grainUV/512.0).r;
+            return cloud + .35*(grain*grain-.287);
           }
 
           // Optically thin synchrotron proxy, in gravitational radii.
