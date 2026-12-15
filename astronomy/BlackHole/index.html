@@ -384,16 +384,33 @@
       img.src = url;
     }
 
-    // One camera ray per pixel, with an independent sample clock for the optical pass.
+    // Sample the smooth parts of the Kerr transfer field on a sparse lattice.
+    // Keep native pixel rays for discontinuities and native sampling for the sky.
+    const sparse = renderer.extensions.has('EXT_color_buffer_float') &&
+      renderer.extensions.has('OES_texture_float_linear');
+    const field = sparse ? new THREE.WebGLMultipleRenderTargets(1,1,2,{
+      type:THREE.FloatType, minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter,
+      depthBuffer:false
+    }) : null;
     const optics = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms,
+        defines: sparse ? { RESOLVE_FIELD:1 } : {},
+        uniforms: {...uniforms,
+          uLight:{value:field?.texture[0]}, uLens:{value:field?.texture[1]},
+          uFieldUV:{value:new THREE.Vector4()}
+        },
         vertexShader: `
           varying vec3 vRay;
+          #ifdef BUILD_FIELD
+            uniform vec2 uOverscan;
+          #endif
           void main(){
             vec2 xy = (position.xy + projectionMatrix[2].xy)
                     / vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+            #ifdef BUILD_FIELD
+              xy *= uOverscan;
+            #endif
             vRay = vec3(xy, -1.0) * mat3(viewMatrix);
             gl_Position = vec4(position.xy, 0.0, 1.0);
           }
@@ -401,6 +418,13 @@
         fragmentShader: `
           varying vec3 vRay;
           uniform sampler2D uBgMap, uNoise;
+          #ifdef BUILD_FIELD
+            layout(location=1) out highp vec4 lens;
+          #endif
+          #ifdef RESOLVE_FIELD
+            uniform sampler2D uLight, uLens;
+            uniform vec4 uFieldUV;
+          #endif
           uniform float uTime, uBlackHoleM, uSpinUnit, uIsco, uHorizonRadius;
           uniform bool uBackground, uShadowEnabled;
           const bool uDisk = DISK_ENABLED == 1, uJet = JET_ENABLED == 1;
@@ -523,19 +547,41 @@
             // B_nu(gT) / B_nu(T) at 650, 550 and 450 nm, applied to the gold palette.
             float colorTemperature = mix(3300.0,6800.0,heat);
             vec3 exponent = vec3(22135.0,26160.0,31973.0)/colorTemperature;
-            vec3 gain = (exp(exponent)-1.0)/(exp(min(exponent/max(shift,.001),vec3(60.0)))-1.0);
+            vec3 gain = (exp(exponent)-1.0)/max(exp(min(exponent/max(shift,.001),vec3(60.0)))-1.0,vec3(1e-6));
             return vec4(tint * flux * 2.65 * gain, opacity);
           }
 
           vec3 sky(vec3 d){
             vec2 uv = vec2(atan(d.y,d.x)/(2.0*PI),asin(clamp(d.z,-1.0,1.0))/PI)+.5;
-            return texture2D(uBgMap,uv).rgb * vec3(.24,.28,.38);
+            // Explicit LOD is well-defined even for quads split by the refinement branch.
+            return textureLod(uBgMap,uv,0.0).rgb * vec3(.24,.28,.38);
           }
 
           void main(){
             vec3 rd = normalize(vRay);
             float distanceBH = max(length(cameraPosition),.001);
             vec3 axis = cameraPosition/distanceBH;
+            #ifdef RESOLVE_FIELD
+              vec2 tex = gl_FragCoord.xy*uFieldUV.xy+uFieldUV.zw;
+              vec4 path = texture2D(uLens,tex);
+              vec4 gasLight = texture2D(uLight,tex);
+              // Interpolated unit vectors shorten when rays diverge. Trace the
+              // original ray across the critical curve and steep lens gradients.
+              bool boundary = path.w > .00001 && path.w < .99999;
+              float contrast = fwidth(gasLight.r)/(.1+gasLight.r);
+              if(!boundary && contrast < .12 && dot(path.xyz,path.xyz) > .997){
+                bool dark = path.w >= .5 && uShadowEnabled;
+                vec3 color = gasLight.rgb;
+                if(uBackground && !dark)
+                  color += gasLight.a*sky(normalize(path.xyz));
+                float depth = max(.05,-dot(vRay,cameraPosition)/dot(vRay,vRay));
+                gl_FragDepth = dark ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
+                gl_FragColor = vec4(color,1.0);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+                return;
+              }
+            #endif
             // Finite-distance zero-angular-momentum observer, in units of M.
             float cameraR = distanceBH/uBlackHoleM;
             float r2a2 = cameraR*cameraR + uSpinUnit*uSpinUnit;
@@ -634,20 +680,30 @@
               accel = u*(coeff.x+u*(coeff.y+u*coeff.z));
               du = halfDu+.5*h*accel;
             }
-            bool shadow = captured && uShadowEnabled;
-            if(uBackground && !shadow){
+            // Bound out-of-gamut highlights before the quadratic film curve.
+            // This also prevents a single singular sample polluting a whole cell.
+            light = clamp(light,vec3(0.0),vec3(1000.0));
+            #ifdef BUILD_FIELD
               float c = cos(azimuth), s = sin(azimuth);
               pos.xy = mat2(c,s,-s,c)*pos.xy;
-              light += transmission*sky(captured ? rd : pos);
-            }
-            #ifndef CACHE_PASS
-              float depth = max(.05,-radial*distanceBH/length(vRay));
-              gl_FragDepth = shadow ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
-              gl_FragColor = vec4(light,1.0);
-              #include <tonemapping_fragment>
-              #include <colorspace_fragment>
+              lens = vec4(captured ? rd : normalize(pos),captured ? 1.0 : 0.0);
+              gl_FragColor = vec4(light,transmission);
             #else
-              gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(light),shadow ? 1.0 : 0.0));
+              bool shadow = captured && uShadowEnabled;
+              if(uBackground && !shadow){
+                float c = cos(azimuth), s = sin(azimuth);
+                pos.xy = mat2(c,s,-s,c)*pos.xy;
+                light += transmission*sky(captured ? rd : pos);
+              }
+              #ifndef CACHE_PASS
+                float depth = max(.05,-radial*distanceBH/length(vRay));
+                gl_FragDepth = shadow ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
+                gl_FragColor = vec4(light,1.0);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+              #else
+                gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(light),shadow ? 1.0 : 0.0));
+              #endif
             #endif
           }
         `
@@ -663,6 +719,11 @@
       vertexShader: optics.material.vertexShader, fragmentShader: optics.material.fragmentShader,
       uniforms: {...uniforms, uTime:{value:0}},
       defines:{ CACHE_PASS:1 },
+      toneMapped:false, depthTest:false, depthWrite:false
+    });
+    const fieldMaterial = new THREE.ShaderMaterial({
+      vertexShader: optics.material.vertexShader, fragmentShader: optics.material.fragmentShader,
+      uniforms:{...uniforms,uOverscan:{value:new THREE.Vector2()}}, defines:{ BUILD_FIELD:1 },
       toneMapped:false, depthTest:false, depthWrite:false
     });
     const traceQuad = new THREE.Mesh(optics.geometry,traceMaterial);
@@ -708,6 +769,7 @@
       target.scissor.set(0,firstRow,canvas.width,endRow-firstRow);
       target.scissorTest = true;
       traceTime.value = time;
+      traceQuad.material = traceMaterial;
       renderer.setRenderTarget(target);
       renderer.render(opticalScene,camera);
       renderer.setRenderTarget(null);
@@ -724,13 +786,25 @@
       const time = uniforms.uTime.value;
       const animated = params.disk || params.jet;
       // Bound interpolation in simulation time, including low-mass, fast orbits.
-      const step = .125 * Math.min(1,uniforms.uBlackHoleM.value);
+      const step = .4 * Math.min(1,uniforms.uBlackHoleM.value);
       const elapsed = time-startTime;
       // When every frame needs a new trace, bypass the cache and composite.
-      const direct = changed || (animated && dt >= step);
+      const direct = changed || (animated && (params.timeScale >= 24*step || dt >= step));
       optics.visible = direct;
       composite.visible = !direct;
       if(direct){
+        if(field){
+          // A one-cell halo keeps the outermost stars from sticking to the edge.
+          const pitch = Math.min(4, Math.max(2, Math.min(canvas.width,canvas.height)/170));
+          const w = Math.ceil(canvas.width/pitch), h = Math.ceil(canvas.height/pitch);
+          field.setSize(w+2,h+2);
+          fieldMaterial.uniforms.uOverscan.value.set((w+2)/w,(h+2)/h);
+          optics.material.uniforms.uFieldUV.value.set(w/((w+2)*canvas.width),h/((h+2)*canvas.height),1/(w+2),1/(h+2));
+          traceQuad.material = fieldMaterial;
+          renderer.setRenderTarget(field);
+          renderer.render(opticalScene,camera);
+          renderer.setRenderTarget(null);
+        }
         view.copy(camera.matrixWorld);
         projection.copy(camera.projectionMatrix);
         lastSettings = settings;
@@ -750,7 +824,9 @@
         }
         // Spread the next full ray trace over the interval. Never display a
         // partially written texture, even if the frame rate or speed changes.
-        const end = Math.min(canvas.height,Math.ceil(canvas.height*elapsed/step));
+        // Batch rows to avoid loading and storing the full target every frame.
+        const bands = 3;
+        const end = Math.min(canvas.height,Math.ceil(canvas.height*Math.floor(bands*elapsed/step)/bands));
         if(end > rows) trace(pending,startTime+2*step,rows,end);
         rows = end;
         if(elapsed >= step){
@@ -937,7 +1013,7 @@
         const elapsed = reset ? dt*age/fadeDt : dt+initialOffset;
         for(let i=0;i<starts.length;i++){
           const pos = positions[i];
-          advanceFrame(pos,elapsed,M,a,horizon);
+          advanceFrame(pos,elapsed,M,a,horizon,true);
           data[4*i] = pos.x/starts[i].x;
           data[4*i+1] = pos.y/starts[i].x;
           data[4*i+2] = pos.z;
@@ -1073,11 +1149,16 @@
 
     // Kerr rain observers (E=1, Lz=Q=0), Boyer-Lindquist coordinate time.
     // Display r,theta,phi as spherical coordinates in the Euclidean scene.
-    function advanceFrame(pos,dt,M,a,horizon){
+    function advanceFrame(pos,dt,M,a,horizon,grid=false){
       const r0 = pos.length();
       if(r0 <= horizon*1.0006 || dt <= 0) return;
       const sin2 = Math.max(0,1-(pos.z/r0)**2);
-      const steps = Math.ceil(dt / .016);
+      // The outer grid falls on a much longer timescale than the inner grid.
+      // Limit its midpoint steps to ~0.25% of the local free-fall time.
+      // Use the conservative end radius and keep the particle step unchanged.
+      const lowerR = Math.max(0,r0-dt);
+      const limit = grid ? Math.max(.016,.0025*lowerR*Math.sqrt(lowerR/(2*M))) : .016;
+      const steps = Math.ceil(dt/limit);
       const h = dt/steps;
       let r=r0, phi=0;
       for(let i=0;i<steps;i++){
@@ -1094,7 +1175,8 @@
           }
         }
       }
-      pos.multiplyScalar(r/r0).applyAxisAngle(zAxis,phi);
+      const scale = r/r0, c = scale*Math.cos(phi), sn = scale*Math.sin(phi);
+      pos.set(c*pos.x-sn*pos.y,sn*pos.x+c*pos.y,scale*pos.z);
     }
 
     const userCamDirCache = new THREE.Vector3();
@@ -1310,7 +1392,7 @@
       uniforms.uBackground.value = params.background;
       // Specialize the inner ray loop only when an emission source changes.
       // Three.js retains compiled programs when switching back to a prior mode.
-      for(const material of [optics.material,traceMaterial]){
+      for(const material of [optics.material,traceMaterial,fieldMaterial]){
         const flags = material.defines;
         if(flags.DISK_ENABLED === +params.disk && flags.JET_ENABLED === +params.jet) continue;
         flags.DISK_ENABLED = +params.disk;
