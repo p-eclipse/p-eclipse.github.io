@@ -770,7 +770,7 @@
       geo.setAttribute("initialRadius",new THREE.BufferAttribute(radii,1));
       const layer = new THREE.LineSegments(geo, mat);
       layer.frustumCulled = false;
-      // Complementary fades keep the combined opacity constant. Recycle
+      // Wait for the incoming grid to reach full opacity. Recycle
       // only while invisible, without interpolating falling vertices backwards.
       const interval = 5, fade = 1.25, cycle = 2*interval;
       let age = layerOffset*cycle;
@@ -781,7 +781,7 @@
         if(reset) age %= cycle;
         const alpha = age < interval
           ? THREE.MathUtils.smootherstep(age,0,fade)
-          : 1-THREE.MathUtils.smootherstep(age,interval,interval+fade);
+          : 1-THREE.MathUtils.smootherstep(age,interval+fade,interval+2*fade);
         layerUniforms.uFade.value = alpha;
         layer.visible = alpha > 0;
         if(reset){
