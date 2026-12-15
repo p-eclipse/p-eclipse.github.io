@@ -473,7 +473,9 @@
             float lane = r + .34*sin(3.0*phase + r*.8) + .25*z;
             vec2 q = 3.0*orbit + vec2(lane, .45*lane) + offset*53.0;
             // Unresolved octaves contribute their mean instead of aliasing into rings.
-            float cloud = .5 + weights.x*(noise(q*.72)-.5);
+            // Warp the broad eddies with the rotating flow so dim patches break up along the orbit.
+            vec2 eddy = q*.72 + .65*vec2(orbit.x*orbit.x-orbit.y*orbit.y,2.0*orbit.x*orbit.y);
+            float cloud = .5 + weights.x*(noise(eddy)-.5);
             if(weights.y > 0.0) cloud += weights.y*(noise(q*2.6 + lane)-.5);
             if(weights.z > 0.0) cloud += weights.z*(noise(q*6.2)-.5);
             return cloud;
@@ -554,6 +556,9 @@
             // Steady mass flux: faster radial transport thins the plunging gas.
             float opacity = 1.0-exp(-column*drift/ur);
             float flux = (.18 + 3.2*cloud*cloud) * exp(-2.65*x);
+            // Reduce emission only in resolved turbulent troughs. Unresolved
+            // samples converge to cloud = 0.5 and retain the original brightness.
+            flux *= mix(.44,1.0,smoothstep(.24,.5,cloud));
             float los = vPhi*ray.y-vIn*ray.x;
             // Local photon energy at the camera relative to the emitting ZAMO.
             // E_obs = (E_inf - omega_obs Lz) / alpha_obs.
