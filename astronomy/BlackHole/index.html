@@ -772,7 +772,7 @@
       layer.frustumCulled = false;
       // Complementary fades keep the combined opacity constant. Recycle
       // only while invisible, without interpolating falling vertices backwards.
-      const interval = 18, fade = 8, cycle = 2*interval;
+      const interval = 18, fade = 4.5, cycle = 2*interval;
       let age = layerOffset*cycle;
       let initialOffset = age;
       layer.advance = (dt,M,a,horizon,fadeDt=dt) => {
