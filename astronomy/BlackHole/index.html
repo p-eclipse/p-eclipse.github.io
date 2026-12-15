@@ -264,15 +264,10 @@
     const clock = new THREE.Clock();
     const REFERENCE_SPIN = 0.9;
     const REFERENCE_TIME_SECONDS = 6.5e9 * 4.925490947e-6;
-    const SCHWARZSCHILD_SHADOW_RS = 2.598076211;
     const MAX_KERR_SPIN = 0.998;
 
     function spinUnit(){
       return Math.min(MAX_KERR_SPIN, REFERENCE_SPIN * params.spin / params.mass**2);
-    }
-
-    function schwarzschildRadiusWorld(){
-      return 2 * kerrMassWorld();
     }
 
     function kerrMassWorld(){
@@ -283,13 +278,6 @@
       const chi = spinUnit();
       const M = kerrMassWorld();
       return M * (1 + Math.sqrt(Math.max(1 - chi * chi, 0.000001)));
-    }
-
-    function kerrShadowWorldRadius(){
-      const chi = spinUnit();
-      const chi2 = chi * chi;
-      const flatteningApprox = 1 - 0.045 * chi2 - 0.015 * chi2 * chi2;
-      return SCHWARZSCHILD_SHADOW_RS * schwarzschildRadiusWorld() * flatteningApprox;
     }
 
     function diskInnerRadius(){
@@ -305,7 +293,6 @@
       uGridBright: { value: params.gridBright },
       uBlackHoleM: { value: kerrMassWorld() },
       uHorizonRadius: { value: kerrHorizonWorldRadius() },
-      uShadowRadius: { value: kerrShadowWorldRadius() },
       uIsco: { value: diskInnerRadius() },
       uDisk: { value: params.disk },
       uJet: { value: params.jet },
@@ -319,7 +306,6 @@
     function updateKerrUniforms(){
       uniforms.uBlackHoleM.value = kerrMassWorld();
       uniforms.uHorizonRadius.value = kerrHorizonWorldRadius();
-      uniforms.uShadowRadius.value = kerrShadowWorldRadius();
       uniforms.uSpinUnit.value = spinUnit();
       uniforms.uIsco.value = diskInnerRadius();
     }
@@ -398,7 +384,7 @@
         fragmentShader: `
           varying vec3 vRay;
           uniform sampler2D uBgMap;
-          uniform float uTime, uBlackHoleM, uSpinUnit, uIsco, uShadowRadius, uHorizonRadius;
+          uniform float uTime, uBlackHoleM, uSpinUnit, uIsco, uHorizonRadius;
           uniform bool uBackground, uDisk, uJet, uShadowEnabled;
           uniform mat4 projectionMatrix;
           const float PI = 3.14159265;
@@ -450,14 +436,14 @@
             float drag = 2.0*a*R/A;
             float alpha = sqrt(delta*sigma/A);
             float lever = s*sqrt(A/sigma);
-            // Assume field lines rotate at half the horizon rate. Allow
+            // Representative GRMHD ratio (Penna et al. 2013). Allow
             // plasma to slip outside the light cylinder, in the local frame.
-            float omegaF = .25*a/(1.0+sqrt(1.0-a*a));
+            float omegaF = .35*.5*a/(1.0+sqrt(1.0-a*a));
             float x = (omegaF-drag)*lever/alpha;
             float vPhi = x/(1.0+x*x);
             float los = beta*sign(n.z)*photonZ + vPhi*photonPhi;
             float doppler = sqrt(1.0-beta*beta-vPhi*vPhi)/(1.0-los);
-            float g = (alpha+drag*lever*photonPhi)*doppler;
+            float g = max(.0,alpha+drag*lever*photonPhi)*doppler;
             // Advect a rotating emissivity pattern along the sheath. The
             // winding per unit length follows the field/plasma angular slip.
             float timeM = uTime/uBlackHoleM;
@@ -473,7 +459,7 @@
               * (power*profile*fade*knots*pow(g,2.6)*ds);
           }
 
-          vec4 emission(float r, vec3 n, vec2 orbitSlope, float axial, float height, float column, vec2 observer){
+          vec4 emission(float r, vec3 n, vec2 ray, float height, float column, vec2 observer){
             float x = clamp((r-uIsco)/(uDiskRadius*uBlackHoleM-uIsco),0.0,1.0);
             float R = r/uBlackHoleM;
             float a = uSpinUnit;
@@ -505,8 +491,6 @@
             // Steady mass flux: faster radial transport thins the plunging gas.
             float opacity = 1.0-exp(-column*drift/ur);
             float flux = (.18 + 3.2*cloud*cloud) * exp(-2.65*x);
-            vec2 ray = normalize(vec2(orbitSlope.x,orbitSlope.y*sqrt(delta)/R));
-            ray.y *= clamp(-axial/max(.001,length(n.xy)),-1.0,1.0);
             float los = vPhi*ray.y-vIn*ray.x;
             // Local photon energy at the camera relative to the emitting ZAMO.
             // E_obs = (E_inf - omega_obs Lz) / alpha_obs.
@@ -541,91 +525,85 @@
             vec2 observer = vec2(sqrt((r2a2-polarTerm)*cameraDelta/area),
                                  2.0*uSpinUnit*cameraR/area);
             float radial = dot(rd,axis);
-            vec3 tangent = rd - radial*axis;
-            float transverse = max(length(tangent),.00001);
-            tangent /= transverse;
-            // Schwarzschild orbit equation u'' = 3u² - u, u = M/r.
-            // Approximate spin by adjusting the critical impact parameter
-            // with the signed angular momentum about the rotation axis.
-            float L = cross(axis,tangent).z;
-            float critical = uShadowRadius + 1.65*uSpinUnit*uBlackHoleM*L;
-            float mass = critical / 5.19615242;
-            float u = mass/distanceBH;
-            float lapse = sqrt(max(.01,1.0-2.0*u));
-            float du = -u*radial*lapse/transverse;
-            float impact = distanceBH*transverse/lapse;
-            float width = max(.012,fwidth(impact-critical));
-            float angle = 0.0;
-            vec3 light = vec3(0);
-            float transmission = 1.0;
-            vec3 escape = rd;
-            bool captured = true;
-            // Only refine rays that can reach the gas. Outside the outer
-            // turning point the background still needs the vacuum orbit.
+            // Backward Kerr null geodesics in Mino time, R=r/M, E_inf=1.
+            // The observed photon travels opposite to the camera ray.
+            float a = uSpinUnit, aa = a*a;
+            float sigma0 = r2a2-polarTerm;
+            vec3 az = vec3(-axis.y,axis.x,0);
+            float l0 = -dot(rd,az)*sqrt(area/sigma0);
+            float energy = observer.x+observer.y*l0;
+            float lambda = l0/energy;
+            // Unit sphere motion plus an independent dragging rotation.
+            // Cartesian components avoid a polar coordinate singularity.
+            vec3 v = (sqrt(sigma0)*(rd-radial*axis)
+              + az*dot(rd,az)*aa*(r2a2+2.0*cameraR+aa*axis.z*axis.z)
+                /(sqrt(sigma0)*(sqrt(area)+sigma0)))/energy;
+            float carter = dot(v,v)-lambda*lambda-aa*axis.z*axis.z;
+            float K = carter+(lambda-a)*(lambda-a);
+            vec3 coeff = vec3(aa-carter-lambda*lambda,3.0*K,-2.0*aa*carter);
+            float u = 1.0/cameraR;
+            float du = -radial*sqrt(area)*u*u/energy;
+            float innerU = uBlackHoleM/uHorizonRadius;
             float outerRadius = uDiskRadius*uBlackHoleM;
-            float outerU = mass/(uJet ? 38.0*uBlackHoleM : outerRadius);
-            float innerU = mass/uHorizonRadius;
-            bool hitsFlow = (uDisk || uJet) && impact*sqrt(1.0-2.0*outerU)*outerU <= mass;
-            for(int i=0;i<160;i++){
-              float h = min(.105,.048/max(abs(du),.001));
-              // Bound the vacuum step so it cannot skip the near edge.
-              if(hitsFlow && u < innerU*1.3){
-                float radialStep = max(.08*u, outerU-u);
-                h = min(h, radialStep/max(abs(du),.001));
-                if(u >= outerU*.95) h = min(h,.062);
-              }
-              float halfDu = du + .5*h*u*(3.0*u-1.0);
-              float nextU = u + h*halfDu;
-              du = halfDu + .5*h*nextU*(3.0*nextU-1.0);
-              // Midpoint transfer through a flared, vertically stratified gas layer.
-              float midU = .5*(u+nextU);
-              if(hitsFlow && transmission > .002 && midU > outerU && midU < innerU){
-                float r = mass/midU;
-                float midAngle = angle+.5*h;
-                vec3 n = axis*cos(midAngle)+tangent*sin(midAngle);
+            float outerU = uJet ? 1.0/38.0 : 1.0/uDiskRadius;
+            vec3 pos = axis, light = vec3(0);
+            float transmission = 1.0;
+            float maxStep = .095/sqrt(max(4.0,dot(v,v)+aa));
+            bool captured = false;
+            for(int i=0;i<192;i++){
+              float h = min(maxStep,.035/max(abs(du),.001));
+              if((uDisk || uJet) && u>.9*outerU)
+                h = min(.6*h,.085*u/max(abs(du),.001));
+              if(du<0.0) h=min(h,-u/du*1.0001);
+              float halfDu = du+.5*h*u*(coeff.x+u*(coeff.y+u*coeff.z));
+              float nextU = u+h*halfDu;
+              float midU = max(.5*(u+nextU),1e-7);
+              float D = max(1.0-2.0*midU+aa*midU*midU,.00001);
+              float rot = -h*a*midU*(2.0-a*lambda*midU)/D;
+              mat2 turn = mat2(cos(rot),sin(rot),-sin(rot),cos(rot));
+              vec3 zAxis = vec3(0,0,1);
+              v += .5*h*aa*pos.z*(zAxis-pos.z*pos);
+              // Great-circle drift between polar potential kicks.
+              float speed = length(v);
+              float sn = sin(h*speed), cs = cos(h*speed);
+              vec3 nextPos = cs*pos+sn*v/max(speed,1e-8);
+              v = cs*v-speed*sn*pos;
+              nextPos.xy = turn*nextPos.xy;
+              v.xy = turn*v.xy;
+              v += .5*h*aa*nextPos.z*(zAxis-nextPos.z*nextPos);
+              if((uJet || uDisk) && transmission>.002 && midU>outerU && midU<innerU){
+                vec3 n = normalize(pos+nextPos);
+                float R = 1.0/midU, r = R*uBlackHoleM;
+                float st = max(length(n.xy),1e-6);
+                float sigma = R*R+aa*n.z*n.z;
+                float areaR = (R*R+aa)*(R*R+aa)-aa*R*R*D*st*st;
+                float local = (areaR-2.0*a*R*lambda)*midU*midU/sqrt(areaR*D);
+                float pr = halfDu/(sqrt(D)*local);
+                float pp = lambda*sigma*midU/(st*local*sqrt(areaR));
+                float pathOverR = h*local*sqrt(sigma);
+                if(uJet && abs(n.z)>.70){
+                  float pz = pr*n.z-(nextPos.z-pos.z)*midU/(h*local);
+                  light += transmission*jetEmission(R,n,clamp(pz,-1.0,1.0),pp,R*pathOverR);
+                }
                 float scaleHeight = .052+.018*r/outerRadius;
                 float height = n.z/scaleHeight;
-                if(uJet && abs(n.z)>.70){
-                  float angularZ = tangent.z*cos(midAngle)-axis.z*sin(midAngle);
-                  float slope = halfDu/midU;
-                  float path = length(vec2(1.0,slope));
-                  float photonZ = clamp((slope*n.z-angularZ)/path,-1.0,1.0);
-                  float R = r/uBlackHoleM;
-                  float photonPhi = -L/(path*max(length(n.xy),1e-6));
-                  light += transmission*jetEmission(R,n,photonZ,photonPhi,h*R*path);
-                }
                 if(uDisk && r<outerRadius && abs(height)<3.5){
                   float window = 1.0-smoothstep(.62*outerRadius,outerRadius,r);
                   float density = exp(-.5*height*height)*window;
-                  float pathOverR = h*length(vec2(1.0,halfDu/midU));
-                  // Approximate local outgoing photon direction from the traced orbit.
-                  vec4 gas = emission(r,n,vec2(halfDu,midU),L,height,.23*density*pathOverR/scaleHeight,observer);
+                  vec4 gas = emission(r,n,vec2(pr,pp),height,.23*density*pathOverR/scaleHeight,observer);
                   light += transmission*gas.a*gas.rgb;
                   transmission *= 1.0-gas.a;
                 }
               }
-              if(nextU <= 0.0){
-                angle += h*u/(u-nextU);
-                escape = axis*cos(angle)+tangent*sin(angle);
-                captured = false;
-                break;
-              }
-              angle += h;
+              pos = nextPos;
               u = nextU;
-              if(u >= innerU) break;
+              if(u<=0.0) break;
+              if(u>=innerU){ captured=true; break; }
+              du = halfDu+.5*h*u*(coeff.x+u*(coeff.y+u*coeff.z));
             }
             bool shadow = captured && uShadowEnabled;
-            if(uBackground && !shadow) light += transmission*sky(escape);
-            if(uDisk){
-              // Narrow unresolved higher orders and diffuse scattering.
-              float edge = abs(impact-critical);
-              float rim = exp(-edge/width)*min(1.0,.048/width);
-              float halo = .085*exp(-edge/.24)+.022*exp(-edge/1.1);
-              float facing = smoothstep(.0,.18,-radial);
-              light += transmission*vec3(1,.58,.27)*(rim*.72+halo)*facing*(.86-.34*L);
-            }
-            float depth = max(.05,(-radial*distanceBH-sqrt(max(0.0,
-              critical*critical*lapse*lapse-distanceBH*distanceBH*transverse*transverse)))/length(vRay));
+            if(uBackground && !shadow) light += transmission*sky(captured ? rd : pos);
+            float depth = max(.05,-radial*distanceBH/length(vRay));
             gl_FragDepth = shadow ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
             gl_FragColor = vec4(light,1.0);
             #include <tonemapping_fragment>
@@ -645,9 +623,28 @@
     const gridGroup = new THREE.Group();
     scene.add(gridGroup);
 
+    // Direct image only: finite-distance weak lens, with the first-order
+    // projected Kerr displacement and a softened Einstein radius at alignment.
+    const overlayLens = `
+      uniform float uBlackHoleM, uSpinUnit;
+      vec3 projectSource(vec3 p){
+        float d = length(cameraPosition);
+        vec3 axis = cameraPosition/d;
+        float z = dot(p,axis);
+        vec3 shift = uBlackHoleM*uSpinUnit*cross(vec3(0,0,1),axis);
+        vec3 b = p-z*axis-shift*(1.0-z/d);
+        float b2 = dot(b,b);
+        float lens = 2.0*uBlackHoleM*(length(p)-z)*max(0.0,1.0-z/d);
+        float factor = .5*(sqrt(1.0+4.0*lens/(b2+.08*lens+.001))-1.0);
+        return p+b*factor;
+      }
+    `;
+
     function makeInfallGridLayer(layerOffset){
       const layerUniforms = {
         uGridBright: uniforms.uGridBright,
+        uBlackHoleM: uniforms.uBlackHoleM,
+        uSpinUnit: uniforms.uSpinUnit,
         uHorizonRadius: uniforms.uHorizonRadius,
         uFade: { value: 0 }
       };
@@ -658,6 +655,7 @@
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         vertexShader: `
+          ${overlayLens}
           attribute float axisId;
           varying float vAlpha;
           varying float vR;
@@ -680,7 +678,7 @@
             vR = r;
             vAxis = axisId;
             vAlpha = uGridBright * 0.32 * lifeAlpha * horizonMask * viewFade * densityComp;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(projectSource(p), 1.0);
           }
         `,
         fragmentShader: `
@@ -797,10 +795,12 @@
     Object.values(userPointGeo.attributes).forEach(attribute => attribute.setUsage(THREE.DynamicDrawUsage));
     userPointGeo.setDrawRange(0, 0);
     const userPointMat = new THREE.ShaderMaterial({
+      uniforms,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader: `
+        ${overlayLens}
         attribute vec3 aColor;
         attribute float aAlpha;
         varying vec3 vColor;
@@ -808,7 +808,7 @@
         void main(){
           vColor = aColor;
           vAlpha = aAlpha;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vec4 mv = modelViewMatrix * vec4(projectSource(position), 1.0);
           gl_PointSize = clamp(390.0 / max(-mv.z, 2.0), 10.0, 34.0);
           gl_Position = projectionMatrix * mv;
         }
@@ -839,10 +839,12 @@
     Object.values(userTrailGeo.attributes).forEach(attribute => attribute.setUsage(THREE.DynamicDrawUsage));
     userTrailGeo.setDrawRange(0, 0);
     const userTrailMat = new THREE.ShaderMaterial({
+      uniforms,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader: `
+        ${overlayLens}
         attribute vec3 aColor;
         attribute float aAlpha;
         varying vec3 vColor;
@@ -850,7 +852,7 @@
         void main(){
           vColor = aColor;
           vAlpha = aAlpha;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(projectSource(position), 1.0);
         }
       `,
       fragmentShader: `
@@ -1083,11 +1085,32 @@
       clickNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       clickRaycaster.setFromCamera(clickNdc, camera);
 
-      let ok = clickRaycaster.ray.intersectPlane(diskPlane, clickPoint);
+      let plane = diskPlane;
+      let ok = clickRaycaster.ray.intersectPlane(plane, clickPoint);
       if(!ok || clickPoint.length() > 135){
         camera.getWorldDirection(clickNormal).normalize();
         fallbackPlane.setFromNormalAndCoplanarPoint(clickNormal, controls.target);
+        plane = fallbackPlane;
         ok = clickRaycaster.ray.intersectPlane(fallbackPlane, clickPoint);
+      }
+      if(ok){
+        // Invert projectSource on the selected plane, avoiding grazing rays.
+        const dir = clickRaycaster.ray.direction;
+        const incidence = dir.dot(plane.normal);
+        const d = camera.position.length();
+        const axis = camera.position.clone().normalize();
+        const M = kerrMassWorld();
+        const shift = zAxis.clone().cross(axis).multiplyScalar(M*spinUnit());
+        const target = clickPoint.clone();
+        for(let i=0; i<8 && Math.abs(incidence)>.04; i++){
+          const z = clickPoint.dot(axis);
+          const b = clickPoint.clone().addScaledVector(axis,-z).addScaledVector(shift,z/d-1);
+          const lens = 2*M*(clickPoint.length()-z)*Math.max(0,1-z/d);
+          const factor = .5*(Math.sqrt(1+4*lens/(b.lengthSq()+.08*lens+.001))-1);
+          const correction = b.multiplyScalar(factor);
+          correction.addScaledVector(dir,-correction.dot(plane.normal)/incidence);
+          clickPoint.lerp(target.clone().sub(correction),.45);
+        }
       }
       if(!ok){
         clickPoint.copy(clickRaycaster.ray.origin).addScaledVector(clickRaycaster.ray.direction, 18);
