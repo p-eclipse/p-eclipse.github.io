@@ -308,6 +308,7 @@
       return tex;
     }
     const uniforms = {
+      uExposureFrame: {value:0},
       uNoise: { value: makeNoiseLattice() },
       uTime: { value: 0 },
       uGridBright: { value: params.gridBright },
@@ -384,6 +385,23 @@
       img.src = url;
     }
 
+    // Sensor grain lives in display pixels, independent of the gas and playback clock.
+    const sensorGrain = `
+      uniform highp uint uExposureFrame;
+      vec3 exposeDisk(vec3 rgb, float absorption){
+        if(absorption <= .001) return rgb;
+        uvec2 pixel = uvec2(gl_FragCoord.xy);
+        uint state = (pixel.x + pixel.y*65537u + uExposureFrame*747796405u)*747796405u + 2891336453u;
+        uint word = ((state >> ((state >> 28u)+4u)) ^ state)*277803737u;
+        uint bits = (word >> 22u) ^ word;
+        // Two uniform samples give a soft triangular distribution.
+        float grain = (float(bits & 65535u)+float(bits >> 16u))/65535.0-1.0;
+        float luma = dot(rgb,vec3(.2126,.7152,.0722));
+        float response = smoothstep(.0,.14,luma)*(1.0-smoothstep(.7,1.0,luma));
+        return rgb + grain*.115*response*smoothstep(0.0,.28,absorption);
+      }
+    `;
+
     // Sample the smooth parts of the Kerr transfer field on a sparse lattice.
     // Keep native pixel rays for discontinuities and native sampling for the sky.
     const sparse = renderer.extensions.has('EXT_color_buffer_float') &&
@@ -417,6 +435,7 @@
         `,
         fragmentShader: `
           varying vec3 vRay;
+          ${sensorGrain}
           uniform sampler2D uBgMap, uNoise;
           #ifdef BUILD_FIELD
             layout(location=1) out highp vec4 lens;
@@ -579,6 +598,7 @@
                 gl_FragColor = vec4(color,1.0);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
+                gl_FragColor.rgb = exposeDisk(gl_FragColor.rgb,1.0-gasLight.a);
                 return;
               }
             #endif
@@ -701,8 +721,9 @@
                 gl_FragColor = vec4(light,1.0);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
+                gl_FragColor.rgb = exposeDisk(gl_FragColor.rgb,1.0-transmission);
               #else
-                gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(light),shadow ? 1.0 : 0.0));
+                gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(light),((shadow ? 128.0 : 0.0)+127.0*(1.0-transmission))/255.0));
               #endif
             #endif
           }
@@ -710,8 +731,8 @@
       })
     );
     optics.frustumCulled = false;
-    // Trace into full-resolution RGBA8. RGB is display color, alpha records
-    // capture for depth reconstruction. No float render targets or GPU readback.
+    // Trace into full-resolution RGBA8. RGB is display color, alpha packs
+    // the shadow bit and seven bits of disk absorption. No float render targets or GPU readback.
     const opticalScene = new THREE.Scene();
     optics.renderOrder = -100;
     scene.add(optics);
@@ -731,11 +752,12 @@
     opticalScene.add(traceQuad);
     const composite = new THREE.Mesh(optics.geometry, new THREE.ShaderMaterial({
       toneMapped: false,
-      uniforms: { past: {value:null}, future: {value:null}, fraction: {value:0} },
+      uniforms: { uExposureFrame:uniforms.uExposureFrame, past: {value:null}, future: {value:null}, fraction: {value:0} },
       vertexShader: optics.material.vertexShader,
       fragmentShader: `
         varying vec3 vRay;
         uniform mat4 projectionMatrix;
+        ${sensorGrain}
         uniform sampler2D past, future;
         uniform float fraction;
         void main(){
@@ -745,7 +767,8 @@
           // The shadow is time independent at a fixed viewpoint and metric.
           float depth = max(.05,-dot(vRay,cameraPosition)/dot(vRay,vRay));
           gl_FragDepth = a.a > .5 ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
-          gl_FragColor = vec4(mix(a.rgb,b,fraction),1.0);
+          float absorption = mod(floor(a.a*255.0+.5),128.0)/127.0;
+          gl_FragColor = vec4(exposeDisk(mix(a.rgb,b,fraction),absorption),1.0);
         }
       `
     }));
@@ -1631,6 +1654,7 @@
         }
       }
       if(dt > 0) updateUserParticles(dt);
+      uniforms.uExposureFrame.value = (uniforms.uExposureFrame.value+1) >>> 0;
       renderOptics(dt);
       renderer.render(scene,camera);
     }
