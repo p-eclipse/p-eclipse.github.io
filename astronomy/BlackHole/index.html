@@ -559,7 +559,12 @@
                               turbulence(r,phi,omega,inflow,height,.5,weights),blend);
 
             // Steady mass flux: faster radial transport thins the plunging gas.
-            float opacity = 1.0-exp(-column*(.75+.5*cloud)*drift/ur);
+            // Keep the midplane profile. Let orbiting overdensities extend
+            // into the atmosphere while thinning its diffuse tails.
+            float wing = max(abs(height)-.85,0.0);
+            float taper = clamp(.48-1.75*(cloud-.5),-.16,1.15);
+            float density = exp(-.5*height*height-taper*wing*wing);
+            float opacity = 1.0-exp(-column*density*(.75+.5*cloud)*drift/ur);
             float flux = (.18 + 3.2*cloud*cloud) * exp(-2.65*x);
             // Reduce emission only in resolved turbulent troughs. Unresolved
             // samples converge to cloud = 0.5 and retain the original brightness.
@@ -694,14 +699,13 @@
                 float height = n.z/scaleHeight;
                 if(uDisk && r<outerRadius && abs(height)<3.5){
                   float window = 1.0-smoothstep(.62*outerRadius,outerRadius,r);
-                  float density = exp(-.5*height*height)*window;
                   // Estimate the radial and orbital texture distance covered by this step.
                   // Allow partial overlap of radial and angular footprints,
                   // retaining a safety margin against concentric aliasing.
                   float dr = abs(nextU-u)*r/midU;
                   float arc = 3.0*(sqrt(t2)+abs(rot));
                   float span = dr+arc-.32*min(dr,arc);
-                  vec4 gas = emission(r,atan(n.y,n.x)+phiMid,span,vec2(pr,pp),height,.23*density*pathOverR/scaleHeight,observer);
+                  vec4 gas = emission(r,atan(n.y,n.x)+phiMid,span,vec2(pr,pp),height,.23*window*pathOverR/scaleHeight,observer);
                   light += transmission*gas.a*gas.rgb;
                   transmission *= 1.0-gas.a;
                 }
