@@ -103,7 +103,7 @@
     <div class="row"><label>중력렌즈 배경</label><button id="backgroundToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>강착원반</label><button id="diskToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label for="jetToggle">상대론적 제트</label><button id="jetToggle" class="switch lab-glass-button" role="switch" aria-checked="false"></button></div>
-    <div class="sliderRow"><label for="radiusSlider" title="중력 반경 GM/c² 단위">원반 외반경 (r<sub>g</sub>)</label><input id="radiusSlider" type="range" min="8" max="32" step="0.5" value="17"><output id="radiusValue" class="value" for="radiusSlider">17.00</output></div>
+    <div class="sliderRow"><label for="radiusSlider" title="중력 반경 GM/c² 단위">원반 외반경 (r<sub>g</sub>)</label><input id="radiusSlider" type="range" min="8" max="32" step="0.5" value="14"><output id="radiusValue" class="value" for="radiusSlider">14.00</output></div>
     <div class="row"><label>블랙홀 그림자</label><button id="shadowToggle" class="switch lab-glass-button on"></button></div>
     <div class="row"><label>입자 추가 모드</label><button id="addParticleToggle" class="switch lab-glass-button"></button></div>
     <div class="sliderRow"><label for="massSlider">질량 M / M87*</label><input id="massSlider" type="range" min="0.35" max="1.70" step="0.01" value="1.00"><span id="massValue" class="value">1.00</span></div>
@@ -252,7 +252,7 @@
       grid: false,
       disk: true,
       jet: false,
-      diskRadius: 17,
+      diskRadius: 14,
       shadow: true,
       particles: true,
       addParticleMode: false,
@@ -309,6 +309,7 @@
     }
     const uniforms = {
       uExposureFrame: {value:0},
+      uDeferNoise: {value:false},
       uNoise: { value: makeNoiseLattice() },
       uTime: { value: 0 },
       uGridBright: { value: params.gridBright },
@@ -388,20 +389,17 @@
     // Sensor grain lives in display pixels, independent of the gas and playback clock.
     const sensorGrain = `
       uniform highp uint uExposureFrame;
-      vec3 exposeDisk(vec3 rgb, float absorption){
-        if(absorption <= .001) return rgb;
-        // Stagger adjacent grain rows to avoid a regular square pattern.
-        vec2 cell = gl_FragCoord.xy / 1.5;
-        cell.x += .5 * mod(floor(cell.y),2.0);
-        uvec2 pixel = uvec2(cell);
+      uniform bool uDeferNoise;
+      vec3 sensorExposure(vec3 rgb){
+        uvec2 pixel = uvec2(gl_FragCoord.xy);
         uint state = (pixel.x + pixel.y*65537u + uExposureFrame*747796405u)*747796405u + 2891336453u;
         uint word = ((state >> ((state >> 28u)+4u)) ^ state)*277803737u;
         uint bits = (word >> 22u) ^ word;
         // Two uniform samples give a soft triangular distribution.
         float grain = (float(bits & 65535u)+float(bits >> 16u))/65535.0-1.0;
         float luma = dot(rgb,vec3(.2126,.7152,.0722));
-        float response = smoothstep(.0,.14,luma)*(1.0-smoothstep(.7,1.0,luma));
-        return rgb + grain*.085*response*smoothstep(0.0,.28,absorption);
+        float response = sqrt(.01+clamp(luma,0.0,1.0))*(1.0-smoothstep(.70,1.0,luma));
+        return rgb + grain*.035*response;
       }
     `;
 
@@ -606,7 +604,7 @@
                 gl_FragColor = vec4(color,1.0);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
-                gl_FragColor.rgb = exposeDisk(gl_FragColor.rgb,1.0-gasLight.a);
+                if(!uDeferNoise) gl_FragColor.rgb = sensorExposure(gl_FragColor.rgb);
                 return;
               }
             #endif
@@ -729,9 +727,9 @@
                 gl_FragColor = vec4(light,1.0);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
-                gl_FragColor.rgb = exposeDisk(gl_FragColor.rgb,1.0-transmission);
+                if(!uDeferNoise) gl_FragColor.rgb = sensorExposure(gl_FragColor.rgb);
               #else
-                gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(light),((shadow ? 128.0 : 0.0)+127.0*(1.0-transmission))/255.0));
+                gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(light),shadow ? 1.0 : 0.0));
               #endif
             #endif
           }
@@ -739,8 +737,8 @@
       })
     );
     optics.frustumCulled = false;
-    // Trace into full-resolution RGBA8. RGB is display color, alpha packs
-    // the shadow bit and seven bits of disk absorption. No float render targets or GPU readback.
+    // Trace into full-resolution RGBA8. RGB is display color, alpha stores
+    // the shadow mask. No float render targets or GPU readback.
     const opticalScene = new THREE.Scene();
     optics.renderOrder = -100;
     scene.add(optics);
@@ -760,7 +758,7 @@
     opticalScene.add(traceQuad);
     const composite = new THREE.Mesh(optics.geometry, new THREE.ShaderMaterial({
       toneMapped: false,
-      uniforms: { uExposureFrame:uniforms.uExposureFrame, past: {value:null}, future: {value:null}, fraction: {value:0} },
+      uniforms: { uExposureFrame:uniforms.uExposureFrame, uDeferNoise:uniforms.uDeferNoise, past: {value:null}, future: {value:null}, fraction: {value:0} },
       vertexShader: optics.material.vertexShader,
       fragmentShader: `
         varying vec3 vRay;
@@ -775,8 +773,8 @@
           // The shadow is time independent at a fixed viewpoint and metric.
           float depth = max(.05,-dot(vRay,cameraPosition)/dot(vRay,vRay));
           gl_FragDepth = a.a > .5 ? .5*(1.0-projectionMatrix[2].z+projectionMatrix[3].z/depth) : 1.0;
-          float absorption = mod(floor(a.a*255.0+.5),128.0)/127.0;
-          gl_FragColor = vec4(exposeDisk(mix(a.rgb,b,fraction),absorption),1.0);
+          vec3 rgb = mix(a.rgb,b,fraction);
+          gl_FragColor = vec4(uDeferNoise ? rgb : sensorExposure(rgb),1.0);
         }
       `
     }));
@@ -881,7 +879,46 @@
     });
 
     const gridGroup = new THREE.Group();
-    scene.add(gridGroup);
+    const overlayScene = new THREE.Scene();
+    overlayScene.add(gridGroup);
+    const originPixel = new THREE.Vector2();
+    const sensorPass = new THREE.Mesh(optics.geometry,new THREE.ShaderMaterial({
+      depthWrite:false, depthTest:false, toneMapped:false,
+      uniforms:{frame:{value:null},uExposureFrame:uniforms.uExposureFrame},
+      vertexShader:optics.material.vertexShader,
+      fragmentShader:`
+        ${sensorGrain}
+        uniform sampler2D frame;
+        void main(){
+          vec3 rgb = texelFetch(frame,ivec2(gl_FragCoord.xy),0).rgb;
+          gl_FragColor = vec4(sensorExposure(rgb),1.0);
+        }
+      `
+    }));
+    sensorPass.frustumCulled = false;
+    overlayScene.add(sensorPass);
+
+    function renderObservation(){
+      // Only particles require a separate exposure after additive blending.
+      const defer = userPointGeo.drawRange.count > 0 || userTrailGeo.drawRange.count > 0;
+      uniforms.uDeferNoise.value = defer;
+      renderer.render(scene,camera);
+      sensorPass.visible = defer;
+      if(defer){
+        const frame = sensorPass.material.uniforms.frame;
+        if(frame.value?.image.width !== canvas.width || frame.value.image.height !== canvas.height){
+          frame.value?.dispose();
+          frame.value = new THREE.FramebufferTexture(canvas.width,canvas.height);
+        }
+        renderer.copyFramebufferToTexture(originPixel,frame.value);
+      }
+      if(defer || gridGroup.visible){
+        // Preserve the shadow depth while drawing the unexposed grid last.
+        renderer.autoClear = false;
+        renderer.render(overlayScene,camera);
+        renderer.autoClear = true;
+      }
+    }
 
     // Direct image only: finite-distance weak lens, with the first-order
     // projected Kerr displacement and a softened Einstein radius at alignment.
@@ -1664,7 +1701,7 @@
       if(dt > 0) updateUserParticles(dt);
       uniforms.uExposureFrame.value = (uniforms.uExposureFrame.value+1) >>> 0;
       renderOptics(dt);
-      renderer.render(scene,camera);
+      renderObservation();
     }
     animate();
   </script>
