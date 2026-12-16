@@ -471,10 +471,11 @@
             float elapsed = age * eddyPeriod;
             // Backtrace the patch locally along the inward spiral.
             r += inflow * elapsed;
-            float phase = phi - omega * elapsed;
+            // Wind the seed texture along the flow before differential rotation.
+            float phase = phi - omega * elapsed + 1.55*log(r/uBlackHoleM);
             vec2 orbit = vec2(cos(phase),sin(phase));
             // Nested annuli avoid folds from translating equal-radius circles.
-            float lane = 1.2 + .56*r + .12*sin(3.0*phase + r*.8) + .08*z;
+            float lane = 1.2 + .56*r + .045*sin(3.0*phase + r*.8) + .08*z;
             vec2 q = lane*orbit + offset*53.0;
             // Unresolved octaves contribute their mean instead of aliasing into rings.
             float cloud = .5 + weights.x*(noise(q*.72)-.5);
@@ -556,7 +557,7 @@
             // outer taper, diffuse atmosphere and unresolved cutoff intact.
             float detail = (1.0-smoothstep(.62,1.0,r/(uDiskRadius*uBlackHoleM)))
                          * (1.0-smoothstep(1.0,2.8,abs(height)));
-            vec3 weights = (vec3(.46,.31,.23)+detail*vec3(.0,.065,.07)) *
+            vec3 weights = (vec3(.32,.24,.19)+detail*vec3(.0,.05,.05)) *
               (1.0-smoothstep(vec3(.32,.52,.55),vec3(1.55),span*vec3(.62,3.3,6.4)));
             float cloud = mix(turbulence(r,phi,omega,inflow,height,0.0,weights),
                               turbulence(r,phi,omega,inflow,height,.5,weights),blend);
@@ -571,7 +572,7 @@
             float flux = (.18 + 3.2*cloud*cloud) * exp(-2.65*x);
             // Reduce emission only in resolved turbulent troughs. Unresolved
             // samples converge to cloud = 0.5 and retain the original brightness.
-            flux *= mix(.44,1.0,smoothstep(.24,.5,cloud));
+            flux *= mix(.83,1.0,smoothstep(.24,.5,cloud));
             float los = vPhi*ray.y-vIn*ray.x;
             // Local photon energy at the camera relative to the emitting ZAMO.
             // E_obs = (E_inf - omega_obs Lz) / alpha_obs.
