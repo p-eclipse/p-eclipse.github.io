@@ -463,21 +463,22 @@
 
           // Periodic azimuth coordinates keep the filaments seamless.
           // Cross-fade shearing patches to keep the turbulence coherent over long runs.
+          const float eddyPeriod = 16.0;
           float turbulence(float r, float phi, float omega, float inflow, float z, float offset, vec3 weights){
             if(weights.x == 0.0) return .5;
-            float age = fract(uTime / 32.0 + offset);
-            float elapsed = (age - .5) * 32.0;
+            float age = fract(uTime / eddyPeriod + offset);
+            // Both overlapping patches must shear in the same direction.
+            float elapsed = age * eddyPeriod;
             // Backtrace the patch locally along the inward spiral.
             r += inflow * elapsed;
             float phase = phi - omega * elapsed;
             vec2 orbit = vec2(cos(phase),sin(phase));
-            float lane = r + .34*sin(3.0*phase + r*.8) + .25*z;
-            vec2 q = 3.0*orbit + vec2(lane, .45*lane) + offset*53.0;
+            // Nested annuli avoid folds from translating equal-radius circles.
+            float lane = 1.2 + .56*r + .12*sin(3.0*phase + r*.8) + .08*z;
+            vec2 q = lane*orbit + offset*53.0;
             // Unresolved octaves contribute their mean instead of aliasing into rings.
-            // Warp the broad eddies with the rotating flow so dim patches break up along the orbit.
-            vec2 eddy = q*.72 + .65*vec2(orbit.x*orbit.x-orbit.y*orbit.y,2.0*orbit.x*orbit.y);
-            float cloud = .5 + weights.x*(noise(eddy)-.5);
-            if(weights.y > 0.0) cloud += weights.y*clamp(1.65*(noise(q*2.6 + lane)-.5),-.5,.5);
+            float cloud = .5 + weights.x*(noise(q*.72)-.5);
+            if(weights.y > 0.0) cloud += weights.y*clamp(1.65*(noise(q*2.6)-.5),-.5,.5);
             if(weights.z > 0.0) cloud += weights.z*clamp(2.0*(noise(q*6.2)-.5),-.5,.5);
             return cloud;
           }
@@ -548,7 +549,9 @@
             float invGamma = sqrt(max(.0,1.0-vPhi*vPhi)/(1.0+radialMomentum*radialMomentum));
             float vIn = radialMomentum*invGamma;
             float inflow = ur*alpha*invGamma;
-            float blend = .5 + .5*cos(2.0*PI*uTime/32.0);
+            float blend = .5 + .5*cos(2.0*PI*uTime/eddyPeriod);
+            // Strong differential rotation compresses inner features between samples.
+            span *= 1.0+.55*(1.0-smoothstep(2.0,6.0,R));
             // Increase local contrast within the emitting layer. Keep the
             // outer taper, diffuse atmosphere and unresolved cutoff intact.
             float detail = (1.0-smoothstep(.62,1.0,r/(uDiskRadius*uBlackHoleM)))
