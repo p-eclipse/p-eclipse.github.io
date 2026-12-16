@@ -399,7 +399,7 @@
         float grain = (float(bits & 65535u)+float(bits >> 16u))/65535.0-1.0;
         float luma = dot(rgb,vec3(.2126,.7152,.0722));
         float response = sqrt(.01+clamp(luma,0.0,1.0))*(1.0-smoothstep(.70,1.0,luma));
-        return rgb + grain*.035*response;
+        return rgb + grain*.040*response;
       }
     `;
 
