@@ -390,7 +390,10 @@
       uniform highp uint uExposureFrame;
       vec3 exposeDisk(vec3 rgb, float absorption){
         if(absorption <= .001) return rgb;
-        uvec2 pixel = uvec2(gl_FragCoord.xy);
+        // Stagger adjacent grain rows to avoid a regular square pattern.
+        vec2 cell = gl_FragCoord.xy / 1.5;
+        cell.x += .5 * mod(floor(cell.y),2.0);
+        uvec2 pixel = uvec2(cell);
         uint state = (pixel.x + pixel.y*65537u + uExposureFrame*747796405u)*747796405u + 2891336453u;
         uint word = ((state >> ((state >> 28u)+4u)) ^ state)*277803737u;
         uint bits = (word >> 22u) ^ word;
