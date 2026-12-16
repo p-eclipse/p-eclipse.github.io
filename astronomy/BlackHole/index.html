@@ -317,6 +317,7 @@
       uHorizonRadius: { value: kerrHorizonWorldRadius() },
       uIsco: { value: diskInnerRadius() },
       uDiskRadius: { value: params.diskRadius },
+      uThickFlow: { value: false },
       uBackground: { value: params.background },
       uBgMap: { value: makeFallbackBackgroundTexture() },
       uSpinUnit: { value: spinUnit() },
@@ -454,6 +455,7 @@
           #endif
           const float PI = 3.14159265;
           uniform float uDiskRadius;
+          uniform bool uThickFlow;
 
           float noise(vec2 p){
             vec2 i = floor(p), f = fract(p);
@@ -463,25 +465,32 @@
 
           // Periodic azimuth coordinates keep the filaments seamless.
           // Cross-fade shearing patches to keep the turbulence coherent over long runs.
-          const float eddyPeriod = 16.0;
-          float turbulence(float r, float phi, float omega, float inflow, float z, float offset, vec3 weights){
+          float turbulence(float r, float phi, float omega, float inflow, float z, float offset, vec3 weights, float elapsed){
             if(weights.x == 0.0) return .5;
-            float age = fract(uTime / eddyPeriod + offset);
-            // Both overlapping patches must shear in the same direction.
-            float elapsed = age * eddyPeriod;
             // Backtrace the patch locally along the inward spiral.
             r += inflow * elapsed;
             // Wind the seed texture along the flow before differential rotation.
-            float phase = phi - omega * elapsed + 1.55*log(r/uBlackHoleM);
+            float phase = phi - omega * elapsed + .48*log(r/uBlackHoleM);
             vec2 orbit = vec2(cos(phase),sin(phase));
             // Nested annuli avoid folds from translating equal-radius circles.
-            float lane = 1.2 + .56*r + .045*sin(3.0*phase + r*.8) + .08*z;
+            float lane = 1.65*sqrt(r/uBlackHoleM) + .045*sin(3.0*phase + r*.8) + .08*z;
             vec2 q = lane*orbit + offset*53.0;
             // Unresolved octaves contribute their mean instead of aliasing into rings.
             float cloud = .5 + weights.x*(noise(q*.72)-.5);
             if(weights.y > 0.0) cloud += weights.y*clamp(1.65*(noise(q*2.6)-.5),-.5,.5);
             if(weights.z > 0.0) cloud += weights.z*clamp(2.0*(noise(q*6.2)-.5),-.5,.5);
             return cloud;
+          }
+
+          // Use overlapping radial bands to bound accumulated phase gradients.
+          // Lifetime is a model choice, about 0.28 of the prograde orbital period.
+          float eddies(float refR, float r, float phi, float omega, float inflow, float z, vec3 weights){
+            refR = max(refR,uIsco/uBlackHoleM);
+            float period = 1.75*uBlackHoleM*(refR*sqrt(refR)+uSpinUnit);
+            float age = fract(uTime/period);
+            float blend = .5+.5*cos(2.0*PI*age);
+            return mix(turbulence(r,phi,omega,inflow,z,0.0,weights,age*period),
+                       turbulence(r,phi,omega,inflow,z,.5,weights,fract(age+.5)*period),blend);
           }
 
           // Optically thin synchrotron proxy, in gravitational radii.
@@ -550,7 +559,6 @@
             float invGamma = sqrt(max(.0,1.0-vPhi*vPhi)/(1.0+radialMomentum*radialMomentum));
             float vIn = radialMomentum*invGamma;
             float inflow = ur*alpha*invGamma;
-            float blend = .5 + .5*cos(2.0*PI*uTime/eddyPeriod);
             // Strong differential rotation compresses inner features between samples.
             span *= 1.0+.55*(1.0-smoothstep(2.0,6.0,R));
             // Increase local contrast within the emitting layer. Keep the
@@ -559,8 +567,11 @@
                          * (1.0-smoothstep(1.0,2.8,abs(height)));
             vec3 weights = (vec3(.32,.24,.19)+detail*vec3(.0,.05,.05)) *
               (1.0-smoothstep(vec3(.32,.52,.55),vec3(1.55),span*vec3(.62,3.3,6.4)));
-            float cloud = mix(turbulence(r,phi,omega,inflow,height,0.0,weights),
-                              turbulence(r,phi,omega,inflow,height,.5,weights),blend);
+            float refR = exp2(floor(log2(orbitR)+.5));
+            float overlap = smoothstep(1.12,1.41421356,orbitR/refR);
+            float cloud = eddies(refR,r,phi,omega,inflow,height,weights);
+            if(overlap>0.0)
+              cloud = mix(cloud,eddies(2.0*refR,r,phi,omega,inflow,height,weights),overlap);
 
             // Steady mass flux: faster radial transport thins the plunging gas.
             // Keep the midplane profile. Let orbiting overdensities extend
@@ -661,7 +672,7 @@
             for(int i=0;i<192;i++){
               float h = min(maxStep,.035/max(abs(du),.001));
               // Refine only near emitting latitudes, with a full step of clearance.
-              if(u>.9*outerU && ((uDisk && abs(pos.z)<.35) || (uJet && abs(pos.z)>.59)))
+              if(u>.9*outerU && ((uDisk && abs(pos.z)<(uThickFlow ? .60 : .35)) || (uJet && abs(pos.z)>.59)))
                 h = min((uJet ? .6 : .72)*h,.085*u/max(abs(du),.001));
               if(du<0.0) h=min(h,-u/du*1.0001);
               float halfDu = du+.5*h*accel;
@@ -681,7 +692,7 @@
               v += .5*h*aa*nextPos.z*(zAxis-nextPos.z*nextPos);
               float midZ = abs(pos.z+nextPos.z)*.5;
               bool inJet = uJet && midZ>.69;
-              bool inDisk = uDisk && midZ<.25 && midU*uDiskRadius>1.0;
+              bool inDisk = uDisk && midZ<(uThickFlow ? .50 : .25) && midU*uDiskRadius>1.0;
               if((inJet || inDisk) && transmission>.002 && midU>outerU && midU<innerU){
                 vec3 n = normalize(pos+nextPos);
                 float phiMid = azimuth+.5*rot;
@@ -700,6 +711,7 @@
                   light += transmission*jetEmission(R,n,clamp(pz,-1.0,1.0),pp,R*pathOverR);
                 }
                 float scaleHeight = .052+.018*r/outerRadius;
+                if(uThickFlow) scaleHeight *= 2.0;
                 float height = n.z/scaleHeight;
                 if(uDisk && r<outerRadius && abs(height)<3.5){
                   float window = 1.0-smoothstep(.62*outerRadius,outerRadius,r);
@@ -824,7 +836,7 @@
       camera.updateMatrixWorld();
       const settings = [canvas.width,canvas.height,uniforms.uBgMap.value.id,
         uniforms.uBlackHoleM.value,uniforms.uSpinUnit.value,uniforms.uDiskRadius.value,
-        params.disk,params.jet,uniforms.uShadowEnabled.value,
+        params.disk,params.jet,uniforms.uThickFlow.value,uniforms.uShadowEnabled.value,
         uniforms.uBackground.value].join('/');
       const changed = settings !== lastSettings || !projection.equals(camera.projectionMatrix)
         || view.elements.some((x,i) => Math.abs(x-camera.matrixWorld.elements[i]) > 1e-9);
@@ -1633,6 +1645,7 @@
     const initialSwitches = Array.from(document.querySelectorAll(".controls .switch"),
       button => [button, button.classList.contains("on")]);
     document.getElementById("resetSettings").addEventListener("click", () => {
+      uniforms.uThickFlow.value = false;
       for(const [button, on] of initialSwitches){
         if(button.classList.contains("on") !== on) button.click();
       }
@@ -1645,6 +1658,7 @@
     });
 
     function applyM87View(){
+      uniforms.uThickFlow.value = true;
       // Restore mass first so the angular momentum limit allows L = 1.
       setSlider(document.getElementById("massSlider"), 1);
       setSlider(document.getElementById("spinSlider"), 1);
