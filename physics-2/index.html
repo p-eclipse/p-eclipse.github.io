@@ -116,9 +116,15 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 #question details div{margin-left:calc(24% + 12px);max-width:40em;line-height:1.7;font-size:clamp(17px,1.3vw,24px)}
 #question details p{margin:0 0 1em;line-height:1.75}
 @media(max-width:760px){#question summary{grid-template-columns:1fr 30px;gap:6px}#question summary:after{grid-column:2;grid-row:1/3}#question summary b{margin:0}#question details div{margin:0}#question details p b{display:inline}}
+#library h3{color:var(--b)}
+#library .resource{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #d8dacf;padding:15px 0;font-size:clamp(16px,1.35vw,22px)}
+#library .resource button{color:var(--b);font-size:15px;flex-shrink:0;padding:6px 0}
+#library .resource a{text-decoration:none}
+#library .resource a:hover,#library button:hover{text-decoration:underline}
+@media(max-width:1050px){nav>a{display:none}nav>a[href="#library"]{display:block}}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 물리 처음으로"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#205748" stroke-width="2.6"><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(-42 18 18)"/><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(42 18 18)"/><circle cx="18" cy="18" r="2" fill="#205748"/></svg>경기 물리</a>
-<nav><a href="#study">준비 과정</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#practice">모의평가</a><a href="#life">교직생활</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
+<nav><a href="#study">준비 과정</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#practice">모의평가</a><a href="#life">교직생활</a><a href="#library">자료실</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
 <button class="qr" aria-label="접속 QR 코드" onclick="document.querySelector('dialog').showModal()"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 1h5v5H1zM12 1h5v5h-5zM1 12h5v5H1zM10 10h3v3h4v4h-4M10 15v3M17 9v2"/></svg>접속 QR</button></header>
 <main><section id="intro"><div class="hero"><div>
 <div class="tag">2027학년도 경기 중등 물리 임용</div>
@@ -229,6 +235,18 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <p>제가 얼마나 성장했는지는 잘 모르겠어요. 그래도 별 탈 없이 첫해를 마무리하고 있다는 사실에 감사합니다.</p></section>
 <section id="ending" class="story"><h2>수험생 시절의 나에게<br>딱 한마디만 할 수 있다면?</h2>
 <button class="pill" id="last">한마디 보기 ↓</button><div id="bye" hidden><strong class="orange">틀 좀 만들어 임마;;</strong><p class="bridge">곧 교단에서 만나요.</p></div>
+<a href="#intro">↑ 처음으로</a></section><section id="library" class="story"><small>10　 자료실</small>
+<h2>오늘의 연습을 이어 가려면</h2>
+<p>항목을 누르면 해당 연습지가 펼쳐집니다. 빈 양식은 메모장에서 수정할 수 있는 텍스트 파일로 내려받을 수 있어요.</p>
+<div class="split"><div><h3>연습지와 체크리스트</h3><div id="worksheets"></div></div>
+<div><h3>경기도교육청 자료</h3>
+<div class="resource"><a target="_blank" rel="noopener" href="https://www.goe.go.kr/goe/na/ntt/selectNttInfo.do?nttSn=2331766">2026 경기교육 기본계획 ↗</a></div>
+<div class="resource"><a target="_blank" rel="noopener" href="https://www.goe.go.kr/goe/na/ntt/selectNttInfo.do?nttSn=2335709">2026 경기교육 주요업무계획 ↗</a></div>
+<h3>수업과 면접 연습</h3>
+<div class="resource"><a href="/thermodynamics/specificheat/" target="_blank" rel="noopener">비열의 언덕 · 연습과 타임어택 ↗</a></div>
+<div class="resource"><a href="#time" id="clockLink">모의평가 타이머 ↑</a></div>
+<button class="pill" id="exportNotes">내 연습 기록 내려받기 ↓</button>
+<p class="note">이 브라우저에 작성한 내용을 한 파일로 저장합니다.</p></div></div>
 <a href="#intro">↑ 처음으로</a></section></main>
 <dialog><b>휴대폰으로 특강 보기</b><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzdtbSIgaGVpZ2h0PSIzN21tIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAzNyAzNyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNNCw0SDVWNUg0ek01LDRINlY1SDV6TTYsNEg3VjVINnpNNyw0SDhWNUg3ek04LDRIOVY1SDh6TTksNEgxMFY1SDl6TTEwLDRIMTFWNUgxMHpNMTMsNEgxNFY1SDEzek0xNCw0SDE1VjVIMTR6TTE4LDRIMTlWNUgxOHpNMjMsNEgyNFY1SDIzek0yNCw0SDI1VjVIMjR6TTI2LDRIMjdWNUgyNnpNMjcsNEgyOFY1SDI3ek0yOCw0SDI5VjVIMjh6TTI5LDRIMzBWNUgyOXpNMzAsNEgzMVY1SDMwek0zMSw0SDMyVjVIMzF6TTMyLDRIMzNWNUgzMnpNNCw1SDVWNkg0ek0xMCw1SDExVjZIMTB6TTEzLDVIMTRWNkgxM3pNMTcsNUgxOFY2SDE3ek0xOSw1SDIwVjZIMTl6TTIwLDVIMjFWNkgyMHpNMjYsNUgyN1Y2SDI2ek0zMiw1SDMzVjZIMzJ6TTQsNkg1VjdINHpNNiw2SDdWN0g2ek03LDZIOFY3SDd6TTgsNkg5VjdIOHpNMTAsNkgxMVY3SDEwek0xMiw2SDEzVjdIMTJ6TTEzLDZIMTRWN0gxM3pNMTQsNkgxNVY3SDE0ek0xNiw2SDE3VjdIMTZ6TTE5LDZIMjBWN0gxOXpNMjAsNkgyMVY3SDIwek0yNiw2SDI3VjdIMjZ6TTI4LDZIMjlWN0gyOHpNMjksNkgzMFY3SDI5ek0zMCw2SDMxVjdIMzB6TTMyLDZIMzNWN0gzMnpNNCw3SDVWOEg0ek02LDdIN1Y4SDZ6TTcsN0g4VjhIN3pNOCw3SDlWOEg4ek0xMCw3SDExVjhIMTB6TTEyLDdIMTNWOEgxMnpNMTQsN0gxNVY4SDE0ek0xNSw3SDE2VjhIMTV6TTE2LDdIMTdWOEgxNnpNMTcsN0gxOFY4SDE3ek0yMSw3SDIyVjhIMjF6TTIzLDdIMjRWOEgyM3pNMjYsN0gyN1Y4SDI2ek0yOCw3SDI5VjhIMjh6TTI5LDdIMzBWOEgyOXpNMzAsN0gzMVY4SDMwek0zMiw3SDMzVjhIMzJ6TTQsOEg1VjlINHpNNiw4SDdWOUg2ek03LDhIOFY5SDd6TTgsOEg5VjlIOHpNMTAsOEgxMVY5SDEwek0xMiw4SDEzVjlIMTJ6TTE1LDhIMTZWOUgxNXpNMTYsOEgxN1Y5SDE2ek0xNyw4SDE4VjlIMTd6TTIyLDhIMjNWOUgyMnpNMjMsOEgyNFY5SDIzek0yNCw4SDI1VjlIMjR6TTI2LDhIMjdWOUgyNnpNMjgsOEgyOVY5SDI4ek0yOSw4SDMwVjlIMjl6TTMwLDhIMzFWOUgzMHpNMzIsOEgzM1Y5SDMyek00LDlINVYxMEg0ek0xMCw5SDExVjEwSDEwek0xMiw5SDEzVjEwSDEyek0xMyw5SDE0VjEwSDEzek0xNiw5SDE3VjEwSDE2ek0xNyw5SDE4VjEwSDE3ek0xOCw5SDE5VjEwSDE4ek0xOSw5SDIwVjEwSDE5ek0yMCw5SDIxVjEwSDIwek0yMSw5SDIyVjEwSDIxek0yMiw5SDIzVjEwSDIyek0yNiw5SDI3VjEwSDI2ek0zMiw5SDMzVjEwSDMyek00LDEwSDVWMTFINHpNNSwxMEg2VjExSDV6TTYsMTBIN1YxMUg2ek03LDEwSDhWMTFIN3pNOCwxMEg5VjExSDh6TTksMTBIMTBWMTFIOXpNMTAsMTBIMTFWMTFIMTB6TTEyLDEwSDEzVjExSDEyek0xNCwxMEgxNVYxMUgxNHpNMTYsMTBIMTdWMTFIMTZ6TTE4LDEwSDE5VjExSDE4ek0yMCwxMEgyMVYxMUgyMHpNMjIsMTBIMjNWMTFIMjJ6TTI0LDEwSDI1VjExSDI0ek0yNiwxMEgyN1YxMUgyNnpNMjcsMTBIMjhWMTFIMjd6TTI4LDEwSDI5VjExSDI4ek0yOSwxMEgzMFYxMUgyOXpNMzAsMTBIMzFWMTFIMzB6TTMxLDEwSDMyVjExSDMxek0zMiwxMEgzM1YxMUgzMnpNMTIsMTFIMTNWMTJIMTJ6TTEzLDExSDE0VjEySDEzek0xNCwxMUgxNVYxMkgxNHpNMTYsMTFIMTdWMTJIMTZ6TTE4LDExSDE5VjEySDE4ek0yMiwxMUgyM1YxMkgyMnpNMjQsMTFIMjVWMTJIMjR6TTQsMTJINVYxM0g0ek02LDEySDdWMTNINnpNNywxMkg4VjEzSDd6TTgsMTJIOVYxM0g4ek05LDEySDEwVjEzSDl6TTEwLDEySDExVjEzSDEwek0xMywxMkgxNFYxM0gxM3pNMTQsMTJIMTVWMTNIMTR6TTE2LDEySDE3VjEzSDE2ek0xOSwxMkgyMFYxM0gxOXpNMjAsMTJIMjFWMTNIMjB6TTIxLDEySDIyVjEzSDIxek0yMiwxMkgyM1YxM0gyMnpNMjQsMTJIMjVWMTNIMjR6TTI2LDEySDI3VjEzSDI2ek0yNywxMkgyOFYxM0gyN3pNMjgsMTJIMjlWMTNIMjh6TTI5LDEySDMwVjEzSDI5ek0zMCwxMkgzMVYxM0gzMHpNNCwxM0g1VjE0SDR6TTUsMTNINlYxNEg1ek02LDEzSDdWMTRINnpNMTEsMTNIMTJWMTRIMTF6TTEyLDEzSDEzVjE0SDEyek0xNCwxM0gxNVYxNEgxNHpNMTUsMTNIMTZWMTRIMTV6TTE3LDEzSDE4VjE0SDE3ek0yMCwxM0gyMVYxNEgyMHpNMjEsMTNIMjJWMTRIMjF6TTIyLDEzSDIzVjE0SDIyek0yMywxM0gyNFYxNEgyM3pNMjQsMTNIMjVWMTRIMjR6TTI1LDEzSDI2VjE0SDI1ek0yNiwxM0gyN1YxNEgyNnpNMjcsMTNIMjhWMTRIMjd6TTI4LDEzSDI5VjE0SDI4ek0zMiwxM0gzM1YxNEgzMnpNNCwxNEg1VjE1SDR6TTUsMTRINlYxNUg1ek0xMCwxNEgxMVYxNUgxMHpNMTIsMTRIMTNWMTVIMTJ6TTEzLDE0SDE0VjE1SDEzek0xNSwxNEgxNlYxNUgxNXpNMTcsMTRIMThWMTVIMTd6TTE4LDE0SDE5VjE1SDE4ek0xOSwxNEgyMFYxNUgxOXpNMjAsMTRIMjFWMTVIMjB6TTIxLDE0SDIyVjE1SDIxek0yNCwxNEgyNVYxNUgyNHpNMjYsMTRIMjdWMTVIMjZ6TTI3LDE0SDI4VjE1SDI3ek00LDE1SDVWMTZINHpNNiwxNUg3VjE2SDZ6TTExLDE1SDEyVjE2SDExek0xMiwxNUgxM1YxNkgxMnpNMTMsMTVIMTRWMTZIMTN6TTE0LDE1SDE1VjE2SDE0ek0xNSwxNUgxNlYxNkgxNXpNMTYsMTVIMTdWMTZIMTZ6TTE3LDE1SDE4VjE2SDE3ek0yMiwxNUgyM1YxNkgyMnpNMjUsMTVIMjZWMTZIMjV6TTI4LDE1SDI5VjE2SDI4ek0yOSwxNUgzMFYxNkgyOXpNMzEsMTVIMzJWMTZIMzF6TTQsMTZINVYxN0g0ek01LDE2SDZWMTdINXpNMTAsMTZIMTFWMTdIMTB6TTEzLDE2SDE0VjE3SDEzek0xNCwxNkgxNVYxN0gxNHpNMTYsMTZIMTdWMTdIMTZ6TTE4LDE2SDE5VjE3SDE4ek0xOSwxNkgyMFYxN0gxOXpNMjEsMTZIMjJWMTdIMjF6TTIzLDE2SDI0VjE3SDIzek0yOSwxNkgzMFYxN0gyOXpNMzAsMTZIMzFWMTdIMzB6TTUsMTdINlYxOEg1ek03LDE3SDhWMThIN3pNOCwxN0g5VjE4SDh6TTksMTdIMTBWMThIOXpNMTUsMTdIMTZWMThIMTV6TTE2LDE3SDE3VjE4SDE2ek0yMCwxN0gyMVYxOEgyMHpNMjEsMTdIMjJWMThIMjF6TTIyLDE3SDIzVjE4SDIyek0yMywxN0gyNFYxOEgyM3pNMjQsMTdIMjVWMThIMjR6TTI1LDE3SDI2VjE4SDI1ek0yNiwxN0gyN1YxOEgyNnpNMjcsMTdIMjhWMThIMjd6TTI4LDE3SDI5VjE4SDI4ek0zMiwxN0gzM1YxOEgzMnpNNSwxOEg2VjE5SDV6TTYsMThIN1YxOUg2ek0xMCwxOEgxMVYxOUgxMHpNMTEsMThIMTJWMTlIMTF6TTEyLDE4SDEzVjE5SDEyek0xMywxOEgxNFYxOUgxM3pNMTYsMThIMTdWMTlIMTZ6TTE5LDE4SDIwVjE5SDE5ek0yMCwxOEgyMVYxOUgyMHpNMjIsMThIMjNWMTlIMjJ6TTI0LDE4SDI1VjE5SDI0ek0yNSwxOEgyNlYxOUgyNXpNMjYsMThIMjdWMTlIMjZ6TTI3LDE4SDI4VjE5SDI3ek0yOCwxOEgyOVYxOUgyOHpNMjksMThIMzBWMTlIMjl6TTMwLDE4SDMxVjE5SDMwek01LDE5SDZWMjBINXpNNiwxOUg3VjIwSDZ6TTcsMTlIOFYyMEg3ek04LDE5SDlWMjBIOHpNOSwxOUgxMFYyMEg5ek0xMSwxOUgxMlYyMEgxMXpNMTIsMTlIMTNWMjBIMTJ6TTEzLDE5SDE0VjIwSDEzek0xNCwxOUgxNVYyMEgxNHpNMTYsMTlIMTdWMjBIMTZ6TTE4LDE5SDE5VjIwSDE4ek0xOSwxOUgyMFYyMEgxOXpNMjMsMTlIMjRWMjBIMjN6TTI0LDE5SDI1VjIwSDI0ek0yNywxOUgyOFYyMEgyN3pNMjgsMTlIMjlWMjBIMjh6TTMxLDE5SDMyVjIwSDMxek02LDIwSDdWMjFINnpNNywyMEg4VjIxSDd6TTgsMjBIOVYyMUg4ek0xMCwyMEgxMVYyMUgxMHpNMTIsMjBIMTNWMjFIMTJ6TTEzLDIwSDE0VjIxSDEzek0xNiwyMEgxN1YyMUgxNnpNMjEsMjBIMjJWMjFIMjF6TTI5LDIwSDMwVjIxSDI5ek0zMCwyMEgzMVYyMUgzMHpNNCwyMUg1VjIySDR6TTksMjFIMTBWMjJIOXpNMTEsMjFIMTJWMjJIMTF6TTEzLDIxSDE0VjIySDEzek0xNCwyMUgxNVYyMkgxNHpNMTYsMjFIMTdWMjJIMTZ6TTE3LDIxSDE4VjIySDE3ek0xOCwyMUgxOVYyMkgxOHpNMjAsMjFIMjFWMjJIMjB6TTIxLDIxSDIyVjIySDIxek0yMiwyMUgyM1YyMkgyMnpNMjMsMjFIMjRWMjJIMjN6TTI0LDIxSDI1VjIySDI0ek0yNiwyMUgyN1YyMkgyNnpNMjcsMjFIMjhWMjJIMjd6TTI4LDIxSDI5VjIySDI4ek0zMCwyMUgzMVYyMkgzMHpNMzIsMjFIMzNWMjJIMzJ6TTQsMjJINVYyM0g0ek03LDIySDhWMjNIN3pNMTAsMjJIMTFWMjNIMTB6TTExLDIySDEyVjIzSDExek0xMiwyMkgxM1YyM0gxMnpNMTMsMjJIMTRWMjNIMTN6TTE1LDIySDE2VjIzSDE1ek0xNiwyMkgxN1YyM0gxNnpNMTcsMjJIMThWMjNIMTd6TTE4LDIySDE5VjIzSDE4ek0xOSwyMkgyMFYyM0gxOXpNMjAsMjJIMjFWMjNIMjB6TTIxLDIySDIyVjIzSDIxek0yNSwyMkgyNlYyM0gyNXpNMjcsMjJIMjhWMjNIMjd6TTI4LDIySDI5VjIzSDI4ek0zMCwyMkgzMVYyM0gzMHpNNCwyM0g1VjI0SDR6TTcsMjNIOFYyNEg3ek05LDIzSDEwVjI0SDl6TTEzLDIzSDE0VjI0SDEzek0xNywyM0gxOFYyNEgxN3pNMjMsMjNIMjRWMjRIMjN6TTI0LDIzSDI1VjI0SDI0ek0yNSwyM0gyNlYyNEgyNXpNMjcsMjNIMjhWMjRIMjd6TTMxLDIzSDMyVjI0SDMxek00LDI0SDVWMjVINHpNNiwyNEg3VjI1SDZ6TTgsMjRIOVYyNUg4ek05LDI0SDEwVjI1SDl6TTEwLDI0SDExVjI1SDEwek0xMSwyNEgxMlYyNUgxMXpNMTIsMjRIMTNWMjVIMTJ6TTEzLDI0SDE0VjI1SDEzek0xOCwyNEgxOVYyNUgxOHpNMTksMjRIMjBWMjVIMTl6TTIwLDI0SDIxVjI1SDIwek0yMSwyNEgyMlYyNUgyMXpNMjIsMjRIMjNWMjVIMjJ6TTIzLDI0SDI0VjI1SDIzek0yNCwyNEgyNVYyNUgyNHpNMjUsMjRIMjZWMjVIMjV6TTI2LDI0SDI3VjI1SDI2ek0yNywyNEgyOFYyNUgyN3pNMjgsMjRIMjlWMjVIMjh6TTMwLDI0SDMxVjI1SDMwek0zMSwyNEgzMlYyNUgzMXpNMzIsMjRIMzNWMjVIMzJ6TTEyLDI1SDEzVjI2SDEyek0xNCwyNUgxNVYyNkgxNHpNMjAsMjVIMjFWMjZIMjB6TTIxLDI1SDIyVjI2SDIxek0yMiwyNUgyM1YyNkgyMnpNMjQsMjVIMjVWMjZIMjR6TTI4LDI1SDI5VjI2SDI4ek0yOSwyNUgzMFYyNkgyOXpNMzAsMjVIMzFWMjZIMzB6TTMxLDI1SDMyVjI2SDMxek0zMiwyNUgzM1YyNkgzMnpNNCwyNkg1VjI3SDR6TTUsMjZINlYyN0g1ek02LDI2SDdWMjdINnpNNywyNkg4VjI3SDd6TTgsMjZIOVYyN0g4ek05LDI2SDEwVjI3SDl6TTEwLDI2SDExVjI3SDEwek0xMywyNkgxNFYyN0gxM3pNMTYsMjZIMTdWMjdIMTZ6TTE5LDI2SDIwVjI3SDE5ek0yMCwyNkgyMVYyN0gyMHpNMjEsMjZIMjJWMjdIMjF6TTIzLDI2SDI0VjI3SDIzek0yNCwyNkgyNVYyN0gyNHpNMjYsMjZIMjdWMjdIMjZ6TTI4LDI2SDI5VjI3SDI4ek0yOSwyNkgzMFYyN0gyOXpNMzAsMjZIMzFWMjdIMzB6TTQsMjdINVYyOEg0ek0xMCwyN0gxMVYyOEgxMHpNMTIsMjdIMTNWMjhIMTJ6TTEzLDI3SDE0VjI4SDEzek0xNCwyN0gxNVYyOEgxNHpNMTUsMjdIMTZWMjhIMTV6TTE4LDI3SDE5VjI4SDE4ek0xOSwyN0gyMFYyOEgxOXpNMjQsMjdIMjVWMjhIMjR6TTI4LDI3SDI5VjI4SDI4ek0zMSwyN0gzMlYyOEgzMXpNMzIsMjdIMzNWMjhIMzJ6TTQsMjhINVYyOUg0ek02LDI4SDdWMjlINnpNNywyOEg4VjI5SDd6TTgsMjhIOVYyOUg4ek0xMCwyOEgxMVYyOUgxMHpNMTIsMjhIMTNWMjlIMTJ6TTEzLDI4SDE0VjI5SDEzek0xNiwyOEgxN1YyOUgxNnpNMjAsMjhIMjFWMjlIMjB6TTIxLDI4SDIyVjI5SDIxek0yNCwyOEgyNVYyOUgyNHpNMjUsMjhIMjZWMjlIMjV6TTI2LDI4SDI3VjI5SDI2ek0yNywyOEgyOFYyOUgyN3pNMjgsMjhIMjlWMjlIMjh6TTMwLDI4SDMxVjI5SDMwek00LDI5SDVWMzBINHpNNiwyOUg3VjMwSDZ6TTcsMjlIOFYzMEg3ek04LDI5SDlWMzBIOHpNMTAsMjlIMTFWMzBIMTB6TTEyLDI5SDEzVjMwSDEyek0xMywyOUgxNFYzMEgxM3pNMTYsMjlIMTdWMzBIMTZ6TTE4LDI5SDE5VjMwSDE4ek0yMCwyOUgyMVYzMEgyMHpNMjMsMjlIMjRWMzBIMjN6TTI5LDI5SDMwVjMwSDI5ek0zMCwyOUgzMVYzMEgzMHpNMzEsMjlIMzJWMzBIMzF6TTMyLDI5SDMzVjMwSDMyek00LDMwSDVWMzFINHpNNiwzMEg3VjMxSDZ6TTcsMzBIOFYzMUg3ek04LDMwSDlWMzFIOHpNMTAsMzBIMTFWMzFIMTB6TTEyLDMwSDEzVjMxSDEyek0xMywzMEgxNFYzMUgxM3pNMTUsMzBIMTZWMzFIMTV6TTE3LDMwSDE4VjMxSDE3ek0xOCwzMEgxOVYzMUgxOHpNMTksMzBIMjBWMzFIMTl6TTIyLDMwSDIzVjMxSDIyek0yMywzMEgyNFYzMUgyM3pNMjYsMzBIMjdWMzFIMjZ6TTI4LDMwSDI5VjMxSDI4ek0yOSwzMEgzMFYzMUgyOXpNMzAsMzBIMzFWMzFIMzB6TTMxLDMwSDMyVjMxSDMxek00LDMxSDVWMzJINHpNMTAsMzFIMTFWMzJIMTB6TTEzLDMxSDE0VjMySDEzek0xOSwzMUgyMFYzMkgxOXpNMjIsMzFIMjNWMzJIMjJ6TTI0LDMxSDI1VjMySDI0ek0yNSwzMUgyNlYzMkgyNXpNMjgsMzFIMjlWMzJIMjh6TTI5LDMxSDMwVjMySDI5ek0zMSwzMUgzMlYzMkgzMXpNNCwzMkg1VjMzSDR6TTUsMzJINlYzM0g1ek02LDMySDdWMzNINnpNNywzMkg4VjMzSDd6TTgsMzJIOVYzM0g4ek05LDMySDEwVjMzSDl6TTEwLDMySDExVjMzSDEwek0xMiwzMkgxM1YzM0gxMnpNMTMsMzJIMTRWMzNIMTN6TTE1LDMySDE2VjMzSDE1ek0xNiwzMkgxN1YzM0gxNnpNMTcsMzJIMThWMzNIMTd6TTE4LDMySDE5VjMzSDE4ek0yMSwzMkgyMlYzM0gyMXpNMjMsMzJIMjRWMzNIMjN6TTI2LDMySDI3VjMzSDI2ek0yOCwzMkgyOVYzM0gyOHpNMjksMzJIMzBWMzNIMjl6TTMwLDMySDMxVjMzSDMweiIgZmlsbD0iIzAwMDAwMCIgZmlsbC1vcGFjaXR5PSIxIiBmaWxsLXJ1bGU9Im5vbnplcm8iIHN0cm9rZT0ibm9uZSIgLz48L3N2Zz4=" alt="특강 접속 QR 코드"><a href="https://p-eclipse.github.io/physics-2/">p-eclipse.github.io/physics-2/</a><form method="dialog"><button class="pill">닫기</button></form></dialog>
 <dialog id="contents"><button onclick="this.parentElement.close()">닫기 ×</button><b>특강 목차</b><div id="links"></div></dialog>
@@ -283,7 +301,7 @@ el('reset').onclick=()=>update(0);
 update(0);
 el('reveal').onclick=()=>{for(const id of ['rank','result']) el(id).setAttribute('aria-hidden','false');el('reveal').hidden=true};
 let current=0;
-const names=['시작','성적 공개','평가의 본질','나의 12월','수업실연','다시 준비한다면','심층면접','모의평가','교직생활','마지막 한마디'];
+const names=['시작','성적 공개','평가의 본질','나의 12월','수업실연','다시 준비한다면','심층면접','모의평가','교직생활','마지막 한마디','자료실'];
 sections.forEach((s,i)=>{
  const a=document.createElement('a');a.href='#'+s.id;a.textContent=String(i).padStart(2,'0')+'　'+names[i];
  a.onclick=()=>el('contents').close();el('links').append(a);
@@ -292,7 +310,7 @@ el('menu').onclick=()=>el('contents').showModal();
 function sync(){
  current=Math.max(0,sections.findLastIndex(s=>s.getBoundingClientRect().top<=innerHeight*.36));
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)current=sections.length-1;
- el('where').textContent=String(current).padStart(2,'0')+' / 09';
+ el('where').textContent=String(current).padStart(2,'0')+' / 10';
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+sections[current].id));
 }
 addEventListener('scroll',sync);sync();
@@ -302,7 +320,7 @@ addEventListener('keydown',e=>{
  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
  e.preventDefault();
  if(e.key==='ArrowRight'&&current===1&&!el('reveal').hidden)el('reveal').click();
- else if(e.key==='ArrowRight'&&current===9)el('last').click();
+ else if(e.key==='ArrowRight'&&current===9&&el('bye').hidden)el('last').click();
  else sections[current+(e.key==='ArrowRight'?1:-1)]?.scrollIntoView();
 });
 for(const x of [172,308]){
@@ -365,4 +383,30 @@ el('go').onclick=()=>{
  deadline=Date.now()+left;min.disabled=sec.disabled=true;el('go').textContent='일시정지';job=setInterval(tick,100);
 };
 
+const sheets=[
+ ['교과서 분석','unit',['unit','book']],
+ ['수업실연 만능틀','frame',['frame','short']],
+ ['실연 영상 복기','film',['film','scene']],
+ ['교육철학 네 문장','belief',['belief']],
+ ['수업설계와 실연 관찰','teach',['teach']],
+ ['심층면접 관찰','talk',['talk']],
+ ['피드백 노트','memo',['memo']]
+];
+for(const [name,id,groups] of sheets){
+ const row=document.createElement('div');row.className='resource';
+ const link=document.createElement('a');link.href='#'+id;link.textContent=name+' ↑';
+ link.onclick=e=>{e.preventDefault();const panel=el(id).closest('details');panel.open=true;panel.scrollIntoView({block:'start'});panel.querySelector('summary').focus({preventScroll:true})};
+ const blank=document.createElement('button');blank.textContent='빈 양식 ↓';blank.setAttribute('aria-label',name+' 빈 양식 다운로드');
+ blank.onclick=()=>{
+  const lines=groups.flatMap(k=>prompts[k]||[el(k).parentElement.textContent]);
+  const checklist=['unit','film','teach','talk'].includes(id);
+  const text=lines.map(q=>checklist&&groups.some(k=>prompts[k]?.includes(q))?'[ ] '+q:q+'\n____________________________________\n').join('\n');
+  const a=document.createElement('a');a.download=name+'.txt';
+  a.href=URL.createObjectURL(new Blob(['﻿'+name+'\n연습일 __________\n\n'+text],{type:'text/plain;charset=utf-8'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ };
+ row.append(link,blank);el('worksheets').append(row);
+}
+el('clockLink').onclick=e=>{e.preventDefault();el('time').closest('.clock').scrollIntoView({block:'center'})};
+el('exportNotes').onclick=()=>el('save').click();
 </script></body></html>
