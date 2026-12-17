@@ -179,11 +179,10 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 .cycle b{display:block;font-size:clamp(15px,2vw,26px)}
 .cycle span{display:block;font-size:clamp(12px,1.35vw,18px);color:#504536;line-height:1.5;margin-top:6px}
 .diagrams svg{width:min(100%,430px);margin:18px auto}.diagrams text{stroke:none;fill:#30291f;text-anchor:middle;font-size:15px}
-.durations{max-width:680px;margin:16px 0}
-.durations span{display:flex;align-items:center;gap:16px;margin:5px 0;font-weight:700;color:var(--b)}
-.durations span:before{content:'';width:calc(var(--w) * .8);height:12px;background:var(--b);border-radius:0 6px 6px 0}
-.durations span:last-child:before{background:#a13d20}
 @media(max-width:520px){.cycle{margin-inline:-4vw}.cycle li:not(:last-child):after{font-size:18px}.diagrams>div+div{margin-top:18px}}
+#chunks .chunk{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;padding:12px 0;border-bottom:1px solid #d8dacf}
+.chunk b{font-size:1.35em;color:var(--b)}
+.chunk b:before{content:'→';margin-right:12px;color:#a13d20;font-weight:400}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 임용 2차 득강 처음으로"><svg width="36" height="36" viewBox="0 0 36 36" fill="#205748" aria-hidden="true"><path d="M1 13 18 5l17 8-17 8zM7 18.1v7q11 8 22 0v-7l-11 5.2Z"/><path d="M33 14v10" stroke="#205748" stroke-width="2"/><path d="M33 21l-2 6h4z"/></svg>경기 임용 2차 득강</a>
 <nav><a href="#study">준비 과정</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#life">교직생활</a><a href="#library">자료실</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
@@ -332,8 +331,16 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <p><b>첫째, 관찰한 결과를 그대로 기록하게 하겠습니다.</b> 예상과 실제 결과를 비교하려면 원래 기록이 필요하기 때문입니다.</p>
 <p><b>둘째, 학생과 함께 측정 조건을 점검하겠습니다.</b> 예상과 다른 결과가 측정 과정에서 비롯됐는지 확인하기 위해서입니다.</p>
 </details>
-<h3>같은 답을 세 번, 점점 짧게.</h3><div class="durations"><span style="--w:100%">2분</span><span style="--w:50%">1분</span><span style="--w:25%">30초</span></div>
-<p>30초에도 방안 두 가지와 각각의 이유가 들리나요? 서론과 반복부터 줄이세요.</p></section>
+<div id="chunks">
+<h3>말묶음 하나에 키워드 하나.</h3>
+<p>글로 치면 한 문단에 해당하는 말을 ‘말묶음’이라고 해 볼게요. 방안 하나를 먼저 말하고 그 이유까지 설명하면 한 묶음이에요.</p>
+<p class="bridge">내 말을 한 번만 들은 사람에게<br>어떤 단어가 남을까요?</p>
+<details><summary>앞의 답변에서 남기고 싶었던 두 단어</summary>
+<div class="chunk"><span>첫째, 관찰한 결과를 그대로 남긴다.</span><b>기록</b></div>
+<div class="chunk"><span>둘째, 측정 조건을 다시 살핀다.</span><b>점검</b></div>
+</details>
+<p>답변을 녹음하고 구상지를 덮은 채 다시 들어 보세요. 말묶음마다 귀에 남은 단어를 하나씩 짚어 보세요. 내가 전하려던 단어와 같나요?</p>
+<p>엉뚱한 말만 기억난다면 핵심을 첫 문장으로 옮겨 보세요. 이유는 남겨 두고, 다른 이야기로 새는 문장만 덜어낸 뒤 다시 들어보는 거예요.</p></div></section>
 
 <section class="story" id="life"><small>07　 중학교 과학 교사 1년 차</small>
 <h2>그렇게 저는 교사가 되었습니다.</h2>
