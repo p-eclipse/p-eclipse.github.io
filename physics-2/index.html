@@ -122,6 +122,12 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 #library .resource a{text-decoration:none}
 #library .resource a:hover,#library button:hover{text-decoration:underline}
 @media(max-width:1050px){nav>a{display:none}nav>a[href="#library"]{display:block}}
+#collection{display:grid;grid-template-columns:clamp(165px,20vw,290px) 1fr;gap:6vw;align-items:center;margin:20px 0 60px;scroll-margin-top:24px}
+#collection img{display:block;width:100%;height:auto;box-shadow:0 14px 32px #233e3624;border-radius:2px 8px 8px 2px}
+#collection h3{margin:12px 0;font-size:clamp(25px,2.5vw,44px)}
+#collection .pill{text-decoration:none;color:white}
+#collection .secondary{color:var(--b)}
+@media(max-width:650px){#collection{grid-template-columns:1fr;gap:32px}#collection>a{width:56%;justify-self:center}#collection .pill{padding:10px 14px;font-size:15px}}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 물리 처음으로"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#205748" stroke-width="2.6"><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(-42 18 18)"/><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(42 18 18)"/><circle cx="18" cy="18" r="2" fill="#205748"/></svg>경기 물리</a>
 <nav><a href="#study">준비 과정</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#practice">모의평가</a><a href="#life">교직생활</a><a href="#library">자료실</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
@@ -228,7 +234,7 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <p>영재원에서 아이들이 직접 부딪히며 실험하는 모습이 참 좋았어요. 제가 Hands-On을 중요하게 여기게 된 계기예요. 첫 학기 자유학기 주제선택 시간에 그 수업 방식을 거의 그대로 옮겨 왔습니다. 탐구보고서도 한 권의 책으로 만들어 나눠 줬어요.</p>
 <div class="split"><svg viewBox="0 0 480 280" role="img" aria-label="두 파원에서 같은 간격으로 퍼지는 물결 모식도"><defs><pattern id="waves" width="480" height="280" patternUnits="userSpaceOnUse"><rect width="480" height="280" fill="#f4f8f6"/></pattern></defs><rect width="480" height="280" fill="url(#waves)"/><g id="rings" fill="none" stroke="#347965"/></svg>
 <div><h3>두 곳에서 물결을 일으키면?</h3><p>『2026-1학기 자율탐구실험 모음집』 8쪽에는 두 파원에서 나온 물결이 겹친 사진이 있어요. 그림처럼 물결이 만나는 모습을 학생들과 함께 본다면, 어떤 질문부터 건네고 싶나요?</p>
-<details><summary>첫 발문 적어 보기</summary><label>학생에게 건넬 한마디<textarea id="wave" rows="2"></textarea></label></details></div></div>
+<p><a href="book/inquiry.pdf#page=8" target="_blank" rel="noopener">모음집 8쪽 실험 사진 보기 ↗</a></p><details><summary>첫 발문 적어 보기</summary><label>학생에게 건넬 한마디<textarea id="wave" rows="2"></textarea></label></details></div></div>
 <div class="split"><div><h3>라포는 어떻게 형성했냐고요?</h3><p>진심을 다했습니다. 아이들과 관계가 생기고 긴장이 풀리면서 교실에서 말하기가 한결 편해졌어요.</p></div>
 <div><h3>제가 쓰던 종례신문에</h3><p>제가 쓴 글을 아이들이 읽어 주고, 같이 공감해 주는 게 좋았어요. 그런데 어느 순간 아이들도 직접 글을 쓰기 시작하더라고요. 그게 정말 좋았습니다.</p></div></div>
 <p class="bridge">교사 하길 참 잘했다 싶을 때가 있어요.</p><p>아이들이 인사할 때, 수업에서 웃을 때.<br>급식 먹을 때도요. 맛있어서요. 그리고… 월급 받을 때!</p>
@@ -237,6 +243,14 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <button class="pill" id="last">한마디 보기 ↓</button><div id="bye" hidden><strong class="orange">틀 좀 만들어 임마;;</strong><p class="bridge">곧 교단에서 만나요.</p></div>
 <a href="#intro">↑ 처음으로</a></section><section id="library" class="story"><small>10　 자료실</small>
 <h2>오늘의 연습을 이어 가려면</h2>
+<article class="collection" id="collection">
+<a href="book/inquiry.pdf" target="_blank" rel="noopener"><img src="book/cover.jpg" alt="2026 1학기 자율탐구 모음집 표지 · PDF 새 창으로 열기" width="600" height="849" loading="lazy"></a>
+<div><small>자유학기 주제선택　·　2026년 1학기</small>
+<h3>자율탐구실험 모음집</h3>
+<p>두 파원에서 나온 물결부터 지구와 천체 사이의 거리까지, 학생들이 직접 질문을 세우고 실험한 아홉 편의 탐구보고서를 모았습니다.</p>
+<a class="pill" href="book/inquiry.pdf" target="_blank" rel="noopener">모음집 읽기 ↗</a>
+<a class="pill secondary" href="book/inquiry.pdf" download="2026-1학기_자율탐구실험_모음집.pdf">PDF 저장 ↓</a>
+<p class="note">공개용 40쪽 · 학생 이름과 인물이 나온 일부 사진을 제외했습니다.</p></div></article>
 <p>항목을 누르면 해당 연습지가 펼쳐집니다. 빈 양식은 메모장에서 수정할 수 있는 텍스트 파일로 내려받을 수 있어요.</p>
 <div class="split"><div><h3>연습지와 체크리스트</h3><div id="worksheets"></div></div>
 <div><h3>경기도교육청 자료</h3>
