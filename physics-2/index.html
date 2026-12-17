@@ -117,7 +117,16 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 .story .note{font-size:15px;color:#53665c}
 #life svg{width:100%;align-self:center}
 #ending{text-align:center;align-items:center;padding-bottom:18vh}
-#ending .pill{align-self:center}
+#last{position:relative;padding:22px 0 36px;line-height:1.2}
+#last strong{display:block;white-space:nowrap}
+#last i{font-style:normal;display:inline-block;white-space:pre;filter:blur(clamp(10px,1.8vw,25px));opacity:.65;transition:filter .48s ease-out,opacity .4s;transition-delay:calc(var(--i)*55ms)}
+#last[aria-expanded=true] i{filter:blur(0);opacity:1}
+#last::after{content:"눌러서 공개";position:absolute;bottom:0;left:0;right:0;font-size:14px;color:#71655e;transition:opacity .2s}
+#last[aria-expanded=true]::after{opacity:0}
+#last[aria-expanded=true]{cursor:default}
+#bye{opacity:0;transition:opacity .6s 1.05s}
+#last[aria-expanded=true]+#bye{opacity:1}
+@media(prefers-reduced-motion:reduce){#last i,#last::after,#bye{transition:none}}
 #ending h2{font-size:clamp(29px,4.6vw,88px)}
 #ending strong{font-size:clamp(30px,6.2vw,108px);letter-spacing:-.06em}
 #ending a{font-size:16px;margin-top:40px}
@@ -156,8 +165,12 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 .story .steps li{border-top:2px solid #92afa5;padding:10px 12px 0 0;font-weight:750;color:var(--b);position:relative}
 .steps li:not(:last-child):after{content:"→";position:absolute;right:0;top:10px}
 @media(max-width:760px){.steps{grid-template-columns:1fr;gap:0}.story .steps li{display:grid;grid-template-columns:32% 1fr;align-items:center;padding:9px 0;margin:0;border-width:1px}.steps li:not(:last-child):after{display:none}.fork strong{font-size:4.25vw}}
+.brand{white-space:nowrap}
+@media(max-width:1120px){nav>a{display:none}nav>a[href="#library"]{display:block}}
+@media(max-width:760px){.brand{font-size:clamp(14px,4vw,18px);gap:5px;letter-spacing:-.05em}.brand svg{width:27px}#where{display:none}header{padding:0 3%}nav{gap:4px}}
+@media(max-width:359px){nav>a[href="#library"]{display:none}}
 </style></head>
-<body><header><a class="brand" href="#intro" aria-label="경기 물리 처음으로"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#205748" stroke-width="2.6"><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(-42 18 18)"/><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(42 18 18)"/><circle cx="18" cy="18" r="2" fill="#205748"/></svg>경기 물리</a>
+<body><header><a class="brand" href="#intro" aria-label="경기 임용 2차 득강 처음으로"><svg width="36" height="36" viewBox="0 0 36 36" fill="#205748" aria-hidden="true"><path d="M1 13 18 5l17 8-17 8zM7 18.1v7q11 8 22 0v-7l-11 5.2Z"/><path d="M33 14v10" stroke="#205748" stroke-width="2"/><path d="M33 21l-2 6h4z"/></svg>경기 임용 2차 득강</a>
 <nav><a href="#study">준비 과정</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#life">교직생활</a><a href="#library">자료실</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
 <button class="qr" aria-label="접속 QR 코드" onclick="document.querySelector('dialog').showModal()"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" fill="none"><path d="M1 1h5v5H1zM12 1h5v5h-5zM1 12h5v5H1zM10 10h3v3h4v4h-4M10 15v3M17 9v2"/></svg>접속 QR</button></header>
 <main><section id="intro"><div class="hero"><div>
@@ -321,7 +334,7 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <p class="bridge">교사 하길 참 잘했다 싶을 때가 있어요.</p><p>아이들이 인사할 때, 수업에서 웃을 때.<br>급식 먹을 때도요. 맛있어서요. 그리고… 월급 받을 때!</p>
 <p>제가 얼마나 성장했는지는 잘 모르겠어요. 그래도 별 탈 없이 첫해를 마무리하고 있다는 사실에 감사합니다.</p></section>
 <section id="ending" class="story"><h2>수험생 시절의 나에게<br>딱 한마디만 할 수 있다면?</h2>
-<button class="pill" id="last">한마디 보기 ↓</button><div id="bye" hidden><strong class="orange">틀 좀 만들어 임마;;</strong><p class="bridge">곧 교단에서 만나요.</p></div>
+<button id="last" aria-label="한마디 공개하기" aria-expanded="false"><strong class="orange" aria-hidden="true">틀 좀 만들어 임마;;</strong></button><p class="bridge" id="bye" aria-hidden="true">곧 교단에서 만나요.</p>
 <a href="#intro">↑ 처음으로</a></section><section id="library" class="story"><small>09</small>
 <h2>자료실</h2>
 <article class="collection" id="collection">
@@ -409,13 +422,19 @@ function sync(){
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+sections[current].id));
 }
 addEventListener('scroll',sync);sync();
-el('last').onclick=()=>{el('last').hidden=true;el('bye').hidden=false;el('bye').scrollIntoView({block:'nearest'})};
+const last=el('last'),words=last.querySelector('strong'),message=words.textContent;
+words.replaceChildren(...Array.from(message,(letter,i)=>{
+ const part=document.createElement('i');part.style.setProperty('--i',i);part.textContent=letter;return part
+}));
+last.onclick=()=>{
+ last.setAttribute('aria-expanded','true');last.setAttribute('aria-label',message);el('bye').removeAttribute('aria-hidden');
+};
 addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.target.matches('select,input,textarea')||e.altKey||e.ctrlKey||e.repeat)return;
  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
  e.preventDefault();
- if(e.key==='ArrowRight'&&current===1&&!el('reveal').hidden)el('reveal').click();
- else if(e.key==='ArrowRight'&&current===8&&el('bye').hidden)el('last').click();
+ sync();if(e.key==='ArrowRight'&&current===1&&!el('reveal').hidden)el('reveal').click();
+ else if(e.key==='ArrowRight'&&current===8&&last.getAttribute('aria-expanded')==='false')el('last').click();
  else sections[current+(e.key==='ArrowRight'?1:-1)]?.scrollIntoView();
 });
 for(const x of [172,308]){
