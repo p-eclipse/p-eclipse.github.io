@@ -180,8 +180,8 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 .cycle span{display:block;font-size:clamp(12px,1.35vw,18px);color:#504536;line-height:1.5;margin-top:6px}
 .diagrams svg{width:min(100%,430px);margin:18px auto}.diagrams text{stroke:none;fill:#30291f;text-anchor:middle;font-size:15px}
 @media(max-width:520px){.cycle{margin-inline:-4vw}.cycle li:not(:last-child):after{font-size:18px}.diagrams>div+div{margin-top:18px}}
-#chunks .chunk{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;padding:12px 0;border-bottom:1px solid #d8dacf}
-.chunk b{font-size:1.35em;color:var(--b)}
+#chunks .chunk{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding:12px 0;border-bottom:1px solid #d8dacf}
+.chunk b{font-size:1.08em;color:var(--b)}@media(max-width:650px){#chunks .chunk{grid-template-columns:1fr;gap:2px}}
 .chunk b:before{content:'→';margin-right:12px;color:#a13d20;font-weight:400}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 임용 2차 득강 처음으로"><svg width="36" height="36" viewBox="0 0 36 36" fill="#205748" aria-hidden="true"><path d="M1 13 18 5l17 8-17 8zM7 18.1v7q11 8 22 0v-7l-11 5.2Z"/><path d="M33 14v10" stroke="#205748" stroke-width="2"/><path d="M33 21l-2 6h4z"/></svg>경기 임용 2차 득강</a>
@@ -217,7 +217,7 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 </div></details>
 <details id="answer"><summary><b>심층면접</b><span>요구 조건을 모두 답했나? 첫 문장부터 핵심이 들리나?</span></summary><div><p><b>① 발문이 요구한 조건을 하나도 빠뜨리지 않는다.</b><br>‘지도 방안 두 가지와 각각의 이유’라면 구상지에 ‘방안 ① — 이유 ①’, ‘방안 ② — 이유 ②’를 적는다. 방안을 두 개 말해도 이유가 하나 빠지면 조건을 다 채우지 못한 셈이다.</p>
 <p><b>② 두괄식은 필수다. 각 답의 첫 문장에 결론을 둔다.</b><br>“첫째, 관찰한 결과를 그대로 기록하게 하겠습니다.” 이렇게 시작하면 평가자는 첫 번째 방안을 바로 짚을 수 있다. 이유를 덧붙인 뒤 “둘째”로 넘어간다.</p>
-<p><b>③ 말을 줄인다. 한 문장에 한 가지씩.</b><br>문제 상황을 길게 되풀이하거나 같은 결론을 표현만 바꿔 반복하지 않는다. 녹음한 답변을 한 번만 듣고도 스터디원이 각 방안과 이유를 짝지어 말할 수 있는지 확인한다.</p><a href="#shortAnswer">두괄식 답변 연습하기 ↓</a></div></details>
+<p><b>③ 말묶음 하나에 키워드 하나.</b><br>글의 한 문단처럼, 하나의 방안과 그 이유를 묶어 말한다. 구상할 때는 각 묶음에서 평가자에게 남길 핵심을 먼저 적는다. 키워드는 ‘관찰한 결과를 그대로 남기기’처럼 짧은 구절이나 문장이어도 좋다. 이유는 살리고 반복은 덜어낸다.</p><a href="#shortAnswer">두괄식 답변 연습하기 ↓</a></div></details>
 <p class="note">구상과 실전 연습 때 스스로에게 던질 질문입니다. 공식 채점 기준은 아닙니다.</p></section>
 <section class="story" id="study"><small>03　 나의 12월</small>
 <h2>셋이서 거의 매일 만났어요.</h2>
@@ -333,14 +333,14 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 </details>
 <div id="chunks">
 <h3>말묶음 하나에 키워드 하나.</h3>
-<p>글로 치면 한 문단에 해당하는 말을 ‘말묶음’이라고 해 볼게요. 방안 하나를 먼저 말하고 그 이유까지 설명하면 한 묶음이에요.</p>
-<p class="bridge">내 말을 한 번만 들은 사람에게<br>어떤 단어가 남을까요?</p>
-<details><summary>앞의 답변에서 남기고 싶었던 두 단어</summary>
-<div class="chunk"><span>첫째, 관찰한 결과를 그대로 남긴다.</span><b>기록</b></div>
-<div class="chunk"><span>둘째, 측정 조건을 다시 살핀다.</span><b>점검</b></div>
+<p>글로 치면 한 문단이 말묶음이에요. 여기서 키워드는 듣는 사람에게 남기고 싶은 핵심이에요. 한 단어로 줄이느라 정작 무슨 말을 하려는지 흐려지면 아깝잖아요.</p>
+<p class="bridge">내 답변을 한 번만 들은 사람은<br>무엇을 기억할까요?</p>
+<details><summary>앞의 답변에서 남기고 싶었던 두 가지</summary>
+<div class="chunk"><span>첫 번째 말묶음</span><b>관찰한 결과를 그대로 남기기</b></div>
+<div class="chunk"><span>두 번째 말묶음</span><b>학생과 함께 측정 조건을 다시 살피기</b></div>
 </details>
-<p>답변을 녹음하고 구상지를 덮은 채 다시 들어 보세요. 말묶음마다 귀에 남은 단어를 하나씩 짚어 보세요. 내가 전하려던 단어와 같나요?</p>
-<p>엉뚱한 말만 기억난다면 핵심을 첫 문장으로 옮겨 보세요. 이유는 남겨 두고, 다른 이야기로 새는 문장만 덜어낸 뒤 다시 들어보는 거예요.</p></div></section>
+<p>구상지를 덮고 녹음한 답변을 한 번만 들어 보세요. 각 말묶음에서 기억나는 내용을 자기 말로 풀어 보세요. 표현이 달라도 전하려던 뜻이 남았다면 잘 전달된 거예요.</p>
+<p>핵심이 잘 안 들렸다면 결론을 첫 문장으로 옮기고, 반복만 덜어낸 뒤 다시 들어 보세요.</p></div></section>
 
 <section class="story" id="life"><small>07　 중학교 과학 교사 1년 차</small>
 <h2>그렇게 저는 교사가 되었습니다.</h2>
