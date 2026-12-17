@@ -88,11 +88,21 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:'+'}details[open] summary:after{content:'−'}
 details[open]{padding-bottom:20px}
 .story a{color:var(--b);text-decoration:underline;text-underline-offset:4px}
-.compare{padding:14px 0;max-width:850px}
-.compare div{border-bottom:5px solid var(--b);display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;color:var(--b)}
-.compare div:first-child{border-color:#a13d20;color:#a13d20;width:80%}
-.compare div+div{width:98%}
-.compare b{font-size:clamp(32px,4vw,65px);letter-spacing:-.06em}
+
+.compare{--step:clamp(10px,1.15vw,17px);position:relative;max-width:900px;margin:24px 0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,calc(10 * var(--step) + 106px));font-variant-numeric:tabular-nums}
+.compare .axis{position:absolute;top:50%;width:100%;height:1px;background:#74887f;display:flex;align-items:center;justify-content:center}
+.axis span{font-size:clamp(13px,1.15vw,17px);color:#41564c;background:white;padding:0 8px;text-align:center;line-height:1.35}
+.axis b{display:block;font-size:1.35em}
+.bar{display:flex;align-items:center;line-height:1.2;gap:8px;font-size:clamp(15px,1.35vw,21px);font-weight:650}
+.bar b{font-size:clamp(29px,3vw,44px);letter-spacing:-.055em}
+.bar:before{flex-shrink:0;content:'';width:36%;max-width:125px;background:currentColor;transform-origin:top;height:calc(10 * var(--step));border-radius:0 0 7px 7px}
+.mine{grid-area:2/1;flex-direction:column;color:#a13d20}
+.friend{grid-area:1/2;flex-direction:column-reverse;color:var(--b)}
+.friend:before{height:calc(8 * var(--step));transform-origin:bottom;border-radius:7px 7px 0 0}
+@media(prefers-reduced-motion:no-preference){
+.compare.play .bar:before{animation:extend .8s cubic-bezier(.2,.7,.3,1) both}
+@keyframes extend{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+}
 .story label{display:block;margin:10px 0}
 .story input[type=checkbox]{width:19px;height:19px;accent-color:var(--b);vertical-align:middle;margin:0 9px 2px 0}
 textarea,.clock input{font:inherit;color:inherit;border:1px solid #b9cac0;border-radius:9px;padding:12px;background:#fafcfb}
@@ -166,7 +176,10 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <article><h3>03　문제 만들기</h3><p>교과서를 펼쳐 놓고 “이 단원에서 수업설계역량을 묻는다면 뭘 물어볼까?”를 고민했습니다.</p></article></div>
 <h3>어느 순간 세 명이 한 몸이 됩니다.</h3>
 <p>서로의 수업을 하도 많이 봐서 스타일이 참 비슷해져요. 그런데 결과는 이랬습니다.</p>
-<div class="compare"><div>나<b>약 80점</b></div><div>스터디 동료<b>98점</b></div></div>
+<div class="compare" id="comparison" role="img" aria-label="추정 평균 90점 대비 나는 약 80점으로 10점 낮고, 친구는 98점으로 8점 높습니다.">
+<div class="bar mine"><b>약 80점</b><span>나　−10점</span></div>
+<div class="bar friend"><b>98점</b><span>친구　+8점</span></div>
+<div class="axis"><span>추정 평균<b>90점</b></span></div></div>
 <p>그 친구가 면접관이 듣고 싶어 하는 말을 유독 잘하는 편도 아니었어요. 개인 연습을 많이 한 것 같긴 해요. 점수 차이가 어디서 생겼는지는 저도 모릅니다.</p>
 <p class="bridge">여러분은 스터디가 끝난 뒤에<br>무엇을 하고 있나요?</p>
 <p>오늘 받은 피드백 중 하나만 골라 보세요. 집에 가기 전에 그 장면을 딱 한 번 다시 해 보고, 내일은 뭐가 달라졌는지 서로 확인해 주세요.</p></section>
@@ -407,4 +420,10 @@ for(const [name,id,groups] of sheets){
  row.append(link,blank);el('worksheets').append(row);
 }
 
+if('IntersectionObserver' in window){
+ const observer=new IntersectionObserver(([entry])=>{
+ if(entry.isIntersecting){entry.target.classList.add('play');observer.disconnect()}
+ },{threshold:.35});
+ observer.observe(document.querySelector('.compare'));
+}
 </script></body></html>
