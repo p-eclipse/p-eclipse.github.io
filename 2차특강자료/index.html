@@ -215,6 +215,7 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 .story .sequence{padding:1em 1.25em;background:#f1f6f2;border-left:3px solid var(--b);font-weight:700;color:var(--b)}
 .story a.bridge{display:block;text-decoration:none}
 .experiment{padding-left:1.6em;line-height:1.85}.experiment li::marker{font-weight:bold;color:var(--b)}
+.exam-prompt strong{background:linear-gradient(transparent 58%,#ffdf89 58%);font-weight:700}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 임용 2차 득강 처음으로"><svg width="36" height="36" viewBox="0 0 36 36" fill="#205748" aria-hidden="true"><path d="M1 13 18 5l17 8-17 8zM7 18.1v7q11 8 22 0v-7l-11 5.2Z"/><path d="M33 14v10" stroke="#205748" stroke-width="2"/><path d="M33 21l-2 6h4z"/></svg>경기 임용 2차 득강</a>
 <nav><a href="#study">준비 경험</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#advice">연습법</a><a href="#life">교직생활</a><a href="#library">자료실</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
@@ -286,37 +287,40 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <p>저는 수업의 틀을 따로 만들어 보지 않았어요. 시험장에서 머리가 하얘졌을 때 돌아갈 순서가 없더라고요.</p>
 <p>구글에 <a href="https://www.google.com/search?q=중등+과학+수업실연+틀" target="_blank" rel="noopener">‘중등 과학 수업실연 틀’ ↗</a>을 검색하면 예시가 많아요. 몇 가지 참고해서 직접 말해 보고, 입에 맞는 흐름을 찾아보세요.</p>
 <p><b>틀은 준비하되, 문제를 틀에 끼워 맞추지는 마세요.</b></p>
-<h3 id="perform" data-step>학생의 답을 받아 수업을 이어 가세요.</h3>
-<p>앞에서는 출제자가 되어 전자기 유도 문제를 만들어 봤죠. 이번엔 <b>작년 기출</b>을 가지고 역학적 평형 수업을 어떻게 실연할지 함께 생각해 볼게요.</p>
+<div id="design" data-step data-label="수업설계역량 · 작년 기출"><h3>수업설계역량, 발문부터 읽어 볼까요?</h3>
+<p>제가 응시할 때 수업설계역량이 처음 도입됐어요. 기출이 부족해서 수업나눔 발문으로 예상 문제를 만들었습니다.</p>
+<p>앞에서는 전자기 유도 문제를 직접 만들어 봤죠. 이번엔 작년 수업설계역량 기출을 읽고, 역학적 평형 수업을 어떻게 설계할지 생각해 볼게요.</p>
+<p class="note">2026학년도 경기 중등 수업설계역량 기출 · 응시자 복기</p>
+<blockquote class="exam-prompt">경기도 교육청의 '깊이있는 수업'을 실현하기 위해 핵심 아이디어를 '<strong>삶의 맥락과 연결</strong>'하고 '<strong>결과뿐만 아니라 과정까지도 피드백</strong>'할 수 있는 설계방법을 제시하시오.</blockquote>
+<p>발문에 밑줄을 두 군데 그어 볼게요. <b>어떤 생활 장면에서 출발할지</b>, 그리고 <b>학생이 답을 찾아가는 동안 무엇을 짚어 줄지</b>예요.</p>
+<details><summary>발문에서 실연 장면 찾기</summary><div><p><b>익숙한 표현이 보여도 발문을 끝까지 읽는다.</b> 요구하는 행동마다 밑줄을 긋고 번호를 붙인다.</p>
+<p><b>요구 하나에 수업 장면 하나를 짝짓는다.</b> 구상지에 ‘요구 → 전략 → 실연에서 확인할 장면’을 한 줄씩 쓴다. 이게 내가 만든 평가기준이다.</p>
+<p><b>안내와 피드백을 구분한다.</b> 활동 방법을 알려 주는 데서 끝내지 않는다. 학생의 생각을 어디서 확인하고, 그 반응에 따라 무엇을 짚어 줄지까지 준비한다.</p></div></details>
+<p>역학적 평형을 다룰 때 저는 <b>물체가 기울지 않으려면 서로 반대 방향으로 돌리려는 효과가 균형을 이뤄야 한다</b>는 생각을 중심에 두겠습니다.</p>
+<details><summary>수업설계역량 답변 예시</summary>
+<p>첫째, 학생들이 공사장에서 본 타워크레인을 떠올리게 하겠습니다. 짐 반대편에 무게추를 다는 이유를 예상하고, 실험 후에는 짐을 더 멀리 옮기면 왜 균형이 달라지는지 설명하게 하겠습니다.</p>
+<p>둘째, 학생이 힘과 거리의 변화만 설명하면 그 관찰을 인정하고, 힘이 두 배가 된 두 측정값을 비교하도록 돕겠습니다. 마지막에는 힘과 거리의 곱이 일정하다는 결론과 회전 방향까지 고려했는지 확인하겠습니다.</p></details>
+</div>
+<h3 id="perform" data-step>설계한 내용을 실연으로 보여 주세요.</h3>
 <div class="split diagrams"><div><b class="blue">① 삶과 연결하기</b>
 <svg viewBox="0 0 360 160" role="img" aria-label="타워크레인의 기둥을 기준으로 왼쪽에 무게추, 오른쪽에 짐이 매달려 있다"><path d="M28 54H330M82 54l41-36 69 36M111 145V56h24v89M111 57l24 22-24 22 24 22-24 22M88 146h70M34 54v14m30-14v14M271 54v43"/><rect x="21" y="68" width="58" height="28" fill="#d7e9df"/><rect x="254" y="97" width="34" height="24" fill="#f4d7c3"/><text x="50" y="118">무게추</text><text x="271" y="144">짐</text></svg>
-<p>“무게추가 왜 짐의 반대편에 있을까요?”</p></div>
-<div><b class="blue">② 추론 과정에 피드백하기</b><svg viewBox="0 0 360 160" role="img" aria-label="회전축 왼쪽 0.3미터에서 2뉴턴, 오른쪽 0.1미터에서 6뉴턴이 아래로 작용하는 평형 막대"><path d="M22 61H338M180 61l-14 24h28zM45 35h180M45 30v10m135-10v10m45-10v10M45 61v22l-5-6m5 6 5-6"/><path stroke="#a13d20" d="M225 61v66l-5-6m5 6 5-6"/><text x="110" y="25">0.30 m</text><text x="209" y="25">0.10 m</text><text x="45" y="104">2 N</text><text x="225" y="149">6 N</text></svg>
+<p>“공사장에서 본 크레인을 떠올려 볼까요? 왜 짐 반대편에 무게추를 달았을까요?”</p></div>
+<div><b class="blue">② 과정과 결과에 피드백하기</b><svg viewBox="0 0 360 160" role="img" aria-label="회전축 왼쪽 0.3미터에서 2뉴턴, 오른쪽 0.1미터에서 6뉴턴이 아래로 작용하는 평형 막대"><path d="M22 61H338M180 61l-14 24h28zM45 35h180M45 30v10m135-10v10m45-10v10M45 61v22l-5-6m5 6 5-6"/><path stroke="#a13d20" d="M225 61v66l-5-6m5 6 5-6"/><text x="110" y="25">0.30 m</text><text x="209" y="25">0.10 m</text><text x="45" y="104">2 N</text><text x="225" y="149">6 N</text></svg>
 <p>막대가 수평을 이룰 때의 힘과 거리를 보고 학생이 말합니다.</p></div></div>
 <table id="torque" style="width:100%;max-width:620px;text-align:center;line-height:2;border-block:1px solid #cad6ce"><tr><th>힘 (N)</th><th>거리 (m)</th><th><button type="button" onclick="this.closest('table').classList.add('shown');this.replaceWith('곱 (N·m)')">규칙 공개 ＋</button></th></tr>
 <tr><td>2</td><td>0.30</td><td>0.60</td></tr><tr><td>3</td><td>0.20</td><td>0.60</td></tr><tr><td>6</td><td>0.10</td><td>0.60</td></tr></table>
 <p class="bridge">“힘이 커지면 거리가 짧아져요.”</p>
 <p><b>여러분이라면 다음에 뭐라고 묻겠어요?</b></p>
-<details><summary>실연 예시 · 학생의 추론을 한 걸음 더 이끌기</summary>
-<p><b>교사</b>　두 번째와 세 번째 값을 볼까요? 힘이 두 배가 되면 거리는 어떻게 되죠?</p>
-<p><b>학생</b>　절반이 돼요.</p>
-<p><b>교사</b>　좋아요. 그럼 힘과 거리를 곱해 볼까요? 세 경우에 어떤 공통점이 있나요?</p></details>
+<details><summary>실연 예시 · 학생의 추론부터 생활 속 적용까지</summary>
+<p><b>과정 피드백</b>　두 양이 반대로 변한다는 걸 잘 찾았네요. 두 번째와 세 번째 값을 볼까요? 힘이 두 배가 됐을 때 거리는 어떻게 됐죠?</p>
+<p><b>학생</b>　절반이 됐어요. 그래서 힘과 거리를 곱하면 둘 다 0.60이에요.</p>
+<p><b>결과 피드백</b>　맞아요. 첫 번째도 곱이 0.60 N·m로 같아요. 이제 그림에 양쪽 힘이 막대를 돌리려는 방향을 화살표로 표시해 보세요. 크기가 같은 두 돌림힘이 왜 서로 상쇄되는지 설명해 볼까요?</p>
+<p><b>다시 크레인으로</b>　무게추는 그대로 두고 같은 짐을 기둥에서 더 멀리 옮기면 어느 쪽으로 기울려고 할까요? 실험에서 찾은 규칙으로 설명해 보세요.</p></details>
 <details id="teaching"><summary>조건 충족부터 학습목표 확인까지, 실연 점검 네 가지</summary><div><p><b>① 가장 먼저, 모든 조건을 충족한다.</b><br>구상지에 조건마다 번호를 매기고, 어느 단계에서 누가 무엇을 할지 적는다. ‘학생이 설명하게 하시오’라면 내가 설명하고 넘어갈 수 없다. 실연 후에는 각 조건을 충족한 장면을 하나씩 짚어 본다.</p>
 <p><b>② 학생의 답에서 다음 질문을 찾는다.</b><br>학생이 스스로 알아낸 것과 아직 설명하지 못한 것을 구분한 뒤, 다시 살펴볼 자료를 짚어 준다.</p>
 <p><b>③ 학습목표에 도달했는지 확인할 과제를 둔다.</b><br>목표가 ‘역학적 평형을 설명할 수 있다’라면, 수평으로 멈춘 시소를 보여 주고 기울지도, 위아래로 움직이지도 않는 이유를 학생이 설명하게 한다. 답에 힘의 평형과 돌림힘의 평형이 모두 들어 있는지 확인한다.</p>
 <p><b>④ 평가자가 수업 단계를 바로 알아볼 수 있게 한다.</b><br>“지금까지는 모둠별 결과를 비교했어요. 이제 우리가 찾은 규칙을 시소에 적용해 봅시다.” 전환할 때 방금 한 일과 다음 할 일을 짚고, 판서에도 ‘결과 비교 → 적용’처럼 단계가 보이게 한다.</p>
 </div></details>
-<div id="design" data-step data-label="설계와 실연 연결하기">
-<h3>설계에서 말한 전략, 실연에서도 보였나요?</h3>
-<p>제가 응시할 때 수업설계역량이 처음 도입됐어요. 기출이 부족해서 수업나눔 발문으로 예상 문제를 만들었습니다.</p>
-<p>방금 한 수업을 설계한 이유를 설명해 볼까요? 발문에서 ‘삶과의 연결’과 ‘추론 과정에 대한 피드백’을 요구했다면, 크레인과 막대 실험에서 한 장면씩 골라 보세요.</p>
-<details><summary>발문에서 실연 장면 찾기</summary><div><p><b>익숙한 표현이 보여도 발문을 끝까지 읽는다.</b> 요구하는 행동마다 밑줄을 긋고 번호를 붙인다.</p>
-<p><b>요구 하나에 수업 장면 하나를 짝짓는다.</b> 구상지에 ‘요구 → 전략 → 실연에서 확인할 장면’을 한 줄씩 쓴다. 이게 내가 만든 평가기준이다.</p>
-<p><b>안내와 피드백을 구분한다.</b> 활동 방법을 알려 주는 데서 끝내지 않는다. 학생의 생각을 어디서 확인하고, 그 반응에 따라 무엇을 짚어 줄지까지 준비한다.</p></div></details>
-<details><summary>수업설계역량 답변으로 말해 보기</summary>
-<p>첫째, 타워크레인의 무게추가 짐의 반대편에 있는 이유를 물어 역학적 평형을 생활 속 사례와 연결하겠습니다.</p>
-<p>둘째, 학생이 힘과 거리의 증감만 설명하면 힘이 두 배인 두 경우를 비교하게 하겠습니다. 이어서 세 경우의 곱에서 규칙을 찾도록 돕겠습니다.</p></details>
-</div>
 <a class="bridge" href="#interview">학생에게 답을 바로 알려 주지 않고 한 번 더 물었어요. 왜 그렇게 가르치고 싶었나요? ↓</a>
 </section>
 <section class="story" id="interview"><small>05　 심층면접</small>
