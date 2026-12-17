@@ -183,7 +183,11 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 #chunks .chunk{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding:12px 0;border-bottom:1px solid #d8dacf}
 .chunk b{font-size:1.08em;color:var(--b)}@media(max-width:650px){#chunks .chunk{grid-template-columns:1fr;gap:2px}}
 .chunk b:before{content:'→';margin-right:12px;color:#a13d20;font-weight:400}
-.cycle li:first-child b{width:fit-content;margin-inline:auto;padding-inline:.18em;background:linear-gradient(transparent 55%,#ffdf89 55% 94%,transparent 94%)}
+.cycle .pen-mark svg{position:absolute;stroke:#db2922;pointer-events:none;margin:0}
+.cycle .pen-mark .star{width:2.25em;right:94%;bottom:.42em;stroke-width:4.6}
+.cycle .pen-mark .underline{width:112%;left:-6%;top:78%;stroke-width:3.5}
+@media(max-width:600px){.cycle .pen-mark .star{right:70%;bottom:1.21em;width:2em}}
+.cycle li:first-child b{position:relative;width:fit-content;margin-inline:auto;padding-inline:.18em;background:linear-gradient(transparent 55%,#ffdf89 55% 94%,transparent 94%)}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 임용 2차 득강 처음으로"><svg width="36" height="36" viewBox="0 0 36 36" fill="#205748" aria-hidden="true"><path d="M1 13 18 5l17 8-17 8zM7 18.1v7q11 8 22 0v-7l-11 5.2Z"/><path d="M33 14v10" stroke="#205748" stroke-width="2"/><path d="M33 21l-2 6h4z"/></svg>경기 임용 2차 득강</a>
 <nav><a href="#study">준비 과정</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#life">교직생활</a><a href="#library">자료실</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
@@ -224,7 +228,7 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <h2>셋이서 거의 매일 만났어요.</h2>
 <p>12월 초부터 현역 세 명이 모여 하루에 한 가지씩 돌아가며 연습했어요. 주말에는 쉬었고요.</p>
 <ol class="cycle">
-<li><svg viewBox="0 0 80 64"><path d="M39 17Q24 7 6 12v38q18-5 33 5 16-10 34-5V12Q56 7 39 17v38M15 24l15 2M15 33l15 2M49 26l15-2M49 35l15-2"/></svg><b>★ 문제 만들기</b><span>교과서 분석<br>예상 문항 출제</span></li>
+<li><svg viewBox="0 0 80 64"><path d="M39 17Q24 7 6 12v38q18-5 33 5 16-10 34-5V12Q56 7 39 17v38M15 24l15 2M15 33l15 2M49 26l15-2M49 35l15-2"/></svg><b class="pen-mark"><svg class="star" aria-hidden="true" viewBox="0 0 80 76"><path d="M17 70 Q22 43 32 5 Q43 30 67 62 Q39 47 5 34 Q35 30 75 19 Q49 40 12 71"/></svg>문제 만들기<svg class="underline" aria-hidden="true" viewBox="0 0 160 12"><path d="M3 9 Q59 2 107 5 T157 4"/></svg></b><span>교과서 분석<br>예상 문항 출제</span></li>
 <li><svg viewBox="0 0 80 64"><path d="M8 8h64v37H8zM40 45v12M26 57h28M19 33l13-11 12 6 15-12M49 16h10v10"/></svg><b>수업실연</b><span>기출·자작 문항 실연<br>동료와 선배 피드백</span></li>
 <li><svg viewBox="0 0 80 64"><path d="M6 8h44v28H26L14 46V36H6zM50 22h23v26h-8v9l-12-9H35V36M16 18h24M16 26h16"/></svg><b>심층면접</b><span>한 명은 답변<br>두 명은 면접관</span></li>
 </ol>
