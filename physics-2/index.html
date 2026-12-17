@@ -89,19 +89,20 @@ summary:after{content:'+'}details[open] summary:after{content:'−'}
 details[open]{padding-bottom:20px}
 .story a{color:var(--b);text-decoration:underline;text-underline-offset:4px}
 
-.compare{--step:clamp(10px,1.15vw,17px);position:relative;max-width:900px;margin:24px 0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,calc(10 * var(--step) + 106px));font-variant-numeric:tabular-nums}
-.compare .axis{position:absolute;top:50%;width:100%;height:1px;background:#74887f;display:flex;align-items:center;justify-content:center}
-.axis span{font-size:clamp(13px,1.15vw,17px);color:#41564c;background:white;padding:0 8px;text-align:center;line-height:1.35}
+.compare{position:relative;width:100%;max-width:900px;margin:32px 0;display:grid;grid-template-columns:1fr 1fr;gap:22px 0;padding:58px 0 14px;font-variant-numeric:tabular-nums}
+.compare .axis{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#74887f}
+.axis span{display:block;width:max-content;transform:translateX(-50%);font-size:clamp(13px,1.15vw,17px);color:#41564c;background:white;padding-bottom:8px;text-align:center;line-height:1.3}
 .axis b{display:block;font-size:1.35em}
-.bar{display:flex;align-items:center;line-height:1.2;gap:8px;font-size:clamp(15px,1.35vw,21px);font-weight:650}
-.bar b{font-size:clamp(29px,3vw,44px);letter-spacing:-.055em}
-.bar:before{flex-shrink:0;content:'';width:36%;max-width:125px;background:currentColor;transform-origin:top;height:calc(10 * var(--step));border-radius:0 0 7px 7px}
-.mine{grid-area:2/1;flex-direction:column;color:#a13d20}
-.friend{grid-area:1/2;flex-direction:column-reverse;color:var(--b)}
-.friend:before{height:calc(8 * var(--step));transform-origin:bottom;border-radius:7px 7px 0 0}
+.bar{display:flex;flex-direction:column;gap:5px;line-height:1.2;font-size:clamp(15px,1.35vw,21px);font-weight:650}
+.bar b{font-size:clamp(26px,3vw,44px);letter-spacing:-.055em}
+.bar span{order:-1}
+.bar:before{order:1;content:'';width:100%;background:currentColor;transform-origin:right;height:clamp(24px,3vw,38px);border-radius:6px 0 0 6px}
+.mine{grid-area:1/1;color:#a13d20}
+.friend{grid-area:2/2;width:80%;text-align:right;color:var(--b)}
+.friend:before{transform-origin:left;border-radius:0 6px 6px 0}
 @media(prefers-reduced-motion:no-preference){
 .compare.play .bar:before{animation:extend .8s cubic-bezier(.2,.7,.3,1) both}
-@keyframes extend{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes extend{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 }
 .story label{display:block;margin:10px 0}
 .story input[type=checkbox]{width:19px;height:19px;accent-color:var(--b);vertical-align:middle;margin:0 9px 2px 0}
