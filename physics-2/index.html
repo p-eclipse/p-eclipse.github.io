@@ -111,6 +111,11 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 #ending strong{font-size:clamp(30px,6.2vw,108px);letter-spacing:-.06em}
 #ending a{font-size:16px;margin-top:40px}
 @media(max-width:900px){nav>a{display:none}nav{gap:12px}.split,.days{grid-template-columns:1fr;gap:0}.days p{margin:0 0 .8em}.story h2{font-size:clamp(30px,7.7vw,46px)}.story{padding-block:38px}.clock{margin:12px 0 32px}#life svg{max-width:440px;justify-self:center}}
+#question summary{display:grid;grid-template-columns:24% 1fr 36px;align-items:center;gap:12px;color:var(--ink);font-size:clamp(18px,1.6vw,30px);font-weight:550;line-height:1.5;padding:22px 0}
+#question summary:after{grid-column:3;grid-row:1;color:var(--b);text-align:center;font-size:26px}
+#question details div{margin-left:calc(24% + 12px);max-width:40em;line-height:1.7;font-size:clamp(17px,1.3vw,24px)}
+#question details p{margin:0 0 1em;line-height:1.75}
+@media(max-width:760px){#question summary{grid-template-columns:1fr 30px;gap:6px}#question summary:after{grid-column:2;grid-row:1/3}#question summary b{margin:0}#question details div{margin:0}#question details p b{display:inline}}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 물리 처음으로"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#205748" stroke-width="2.6"><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(-42 18 18)"/><ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(42 18 18)"/><circle cx="18" cy="18" r="2" fill="#205748"/></svg>경기 물리</a>
 <nav><a href="#study">준비 과정</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#practice">모의평가</a><a href="#life">교직생활</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
@@ -132,13 +137,13 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <div class="cols"><article>1차 합격선 대비<strong class="blue">+30점</strong><p>1차는 여유 있게 통과했어요. 그래도 2차는 연습할 때부터 자신이 없었습니다.</p></article>
 <article>2차 추정 평균 대비<div class="stage" aria-live="polite"><button class="pill" id="reveal">2차 결과 공개하기 ↓</button><div id="result" aria-hidden="true"><span class="drop"><strong class="orange">−10점</strong></span><p>너무 춥고 긴장해서 머리가 하얘졌어요. 혼자 설명하다가 시간을 넘겼고, 면접에선 깔끔한 구상지를 앞에 두고도 횡설수설했습니다.</p></div></div></article></div>
 <div id="rank" aria-hidden="true"><b>그래서 붙인 별명이 ‘리버스 차석’입니다.</b><p class="note">2차 평균을 90점으로 가정한 개인적인 추정입니다. 실제 평균과 석차는 확인하지 못했습니다.</p></div>
-<a class="bridge" href="#question">시험장에선 그렇게 떨었는데, 정작 첫 수업 때는 긴장이 안 됐어요. 교단에 서고 나니 2차 시험이 이런 질문으로 들리더라고요. ↓</a></section>
+<a class="bridge" href="#question">시험장에선 그렇게 떨었는데, 정작 첫 수업 때는 긴장이 안 됐어요. 다시 수험생으로 돌아간다면 이 질문부터 던져 볼 것 같아요. ↓</a></section>
 <section id="question"><small>02　 2차 평가의 본질</small>
-<h2>지금 당장 이 사람을<br>교단에 투입해도 되는가?</h2>
-<article><b>수업설계역량</b>오늘 학생들이 직접 알아냈으면 하는 건 무엇인가요?</article>
-<article><b>수업실연</b>학생들이 학습목표에 도달하도록 어떻게 이끌어 갈 건가요?</article>
-<article><b>심층면접</b>내일 우리 반에서 같은 일이 생긴다면 가장 먼저 무엇을 하겠어요?</article>
-<p class="note">제가 연습할 때 던져 보고 싶은 질문들입니다. 공식 채점 기준은 아니에요.</p></section>
+<h2>나는 지금 당장 교단에<br>설 준비가 되어 있는가?</h2>
+<details><summary><b>수업설계역량</b><span>내 수업을 점검할 나만의 평가기준은 무엇인가?</span></summary><div><p>구상지에 내가 강조할 수업 원칙을 한 줄로 쓰고, 그 옆에 원칙을 확인할 수 있는 장면을 적는다. 이렇게 내가 실연에서 지킬 평가기준을 하나 더 만든다.</p><p><b>예시　</b>“학생 주도 탐구”를 강조했다면 ‘학생이 직접 결정하는 순간이 있는가?’를 기준으로 삼는다. 실험 순서를 전부 알려 주기 전에 “어떤 조건을 바꿔 보면 좋을까요?”라고 묻고 학생이 선택한 방법을 수업에 반영한다.</p></div></details>
+<details><summary><b>수업실연</b><span>학생들이 학습목표에 도달하도록 어떻게 이끌어 갈까?</span></summary><div><p>수업이 끝날 때 학생이 할 수 있어야 하는 말이나 행동부터 적는다. 그 답에 도달하려면 무엇을 관찰하고 비교해야 하는지 거꾸로 짚어 가며 발문을 준비한다.</p><p><b>예시　</b>목표가 ‘같은 질량의 두 물질에 같은 열량을 가했을 때 온도 변화를 비열과 연결해 설명한다’라면, 먼저 물과 모래의 온도 변화를 비교하게 한다. 마지막에는 “모래의 온도가 더 많이 오른 이유를 비열로 설명해 볼까요?”라고 물어 목표에 도달했는지 확인한다.</p></div></details>
+<details><summary><b>심층면접</b><span>내가 내린 판단과 그 이유를 짧고 분명하게 말할 수 있을까?</span></summary><div><p>문항에서 요구한 답의 개수와 조건에 표시한다. 구상지에는 각 답의 첫 문장과 핵심 근거만 적고, 구체적으로 무엇을 할지 소리 내어 연습한다.</p><p><b>예시　</b>학생이 예상과 다른 실험 결과를 지우려 한다면? “먼저 관찰한 결과를 그대로 남기도록 하겠습니다. 예상과 달랐던 지점이 다음 탐구의 출발점이 되기 때문입니다. 그다음 학생과 함께 측정 조건을 하나씩 확인하겠습니다.”</p></div></details>
+<p class="note">구상과 실전 연습 때 스스로에게 던질 질문입니다. 공식 채점 기준은 아닙니다.</p></section>
 <section class="story" id="study"><small>03　 나의 12월</small>
 <h2>셋이서 거의 매일 만났어요.</h2>
 <p>12월 초부터 슬슬 시작했습니다. 현역 세 명이 모여서 하루는 수업하고, 하루는 면접 보고, 또 하루는 출제자가 됐어요.</p>
