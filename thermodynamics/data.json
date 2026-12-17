@@ -2,14 +2,14 @@
   "title": "Thermodynamics",
   "folders": [
     {
-      "name": "particletemp",
+      "name": "Particle Motion and Temperature",
       "path": "./particletemp/",
-      "description": "입자 운동과 온도"
+      "description": "온도에 따른 입자 운동"
     },
     {
       "name": "Heat Conduction",
       "path": "./conductionCompare/",
-      "description": "열전도 비교실험"
+      "description": "열전도 비교 실험"
     },
     {
       "name": "Heat Insulation",
@@ -19,27 +19,32 @@
     {
       "name": "Heat Transfer in Insulation",
       "path": "./insulation2/",
-      "description": "단열재에서의 열전달"
+      "description": "단열재의 열전달"
     },
     {
       "name": "Specific Heat",
       "path": "./specificheat/",
-      "description": "비열의 언덕"
+      "description": "비열의 언덕 · 연습과 타임어택"
     },
     {
-      "name": "Gas simulator",
+      "name": "Gas Diffusion",
       "path": "./fart/",
-      "description": "가스 분출 시뮬레이션"
+      "description": "기체 확산 입자 모형"
     },
     {
       "name": "States of Matter",
       "path": "./StatesOfMatter/",
-      "description": "물질의 상태 시뮬레이션"
+      "description": "물질의 상태 변화 입자 모형"
     },
     {
-      "name": "Pressure, Particle model",
+      "name": "Compare States of Matter",
+      "path": "./StatesOfMatter/compare.html",
+      "description": "고체·액체·기체의 입자 모형 비교"
+    },
+    {
+      "name": "Gas Pressure",
       "path": "./ParticlePressure/",
-      "description": "압력 입자 모형 시뮬레이션"
+      "description": "기체의 압력 입자 모형"
     }
   ]
 }

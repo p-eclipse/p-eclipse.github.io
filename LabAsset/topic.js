@@ -1,10 +1,16 @@
 fetch("./data.json")
   .then(res => res.json())
   .then(data => {
+    document.title = data.title;
     document.getElementById("title").innerText = data.title;
     document.getElementById("topicName").innerText = data.title;
 
     const grid = document.getElementById("grid");
+
+    if (!data.folders.length) {
+      grid.textContent = "아직 등록된 시뮬레이션이 없습니다.";
+      return;
+    }
 
     data.folders.forEach(f => {
       const card = document.createElement("a");

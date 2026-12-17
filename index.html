@@ -324,65 +324,57 @@
       {
         name: "Classical Mechanics",
         description: "고전역학",
-        count: 2,
         colorClass: "amber",
         icon: "📁",
+        count: 6,
         path: "./mechanics/"
       },
       {
         name: "Electromagnetism",
         description: "전자기학",
-        count: 0,
         colorClass: "sky",
         icon: "📁",
+        count: 0,
         path: "./electromagnetism/"
       },
       {
         name: "Optics",
         description: "광학",
-        count: 1,
         colorClass: "violet",
         icon: "📁",
+        count: 1,
         path: "./optics/"
       },
       {
         name: "Thermodynamics",
         description: "열-통계역학",
-        count: 8,
         colorClass: "rose",
         icon: "📁",
+        count: 9,
         path: "./thermodynamics/"
       },
       {
-        name: "Quantum",
+        name: "Quantum Mechanics",
         description: "양자역학",
-        count: 1,
         colorClass: "emerald",
         icon: "📁",
+        count: 1,
         path: "./quantum/"
       },
       {
         name: "Astronomy",
         description: "천문학",
-        count: 2,
         colorClass: "navy",
         icon: "📁",
+        count: 4,
         path: "./astronomy/"
-      },
-      {
-        name: "Biology",
-        description: "생명과학",
-        count: 1,
-        colorClass: "bio",
-        icon: "📁",
-        path: "./biology/"
       },
       {
         name: "Math Tools",
         description: "수학 및 기타 도구",
-        count: 0,
         colorClass: "slate",
         icon: "📁",
+        count: 1,
         path: "./math-tools/"
       }
     ];
@@ -407,6 +399,18 @@
       `;
 
       folderGrid.appendChild(card);
+
+      if (location.protocol === "file:") return;
+
+      fetch(topic.path + "data.json", { cache: "no-cache" })
+        .then(response => {
+          if (!response.ok) throw new Error(response.status);
+          return response.json();
+        })
+        .then(({ folders }) => {
+          card.querySelector(".pill").textContent = folders.length + " simulations";
+        })
+        .catch(error => console.warn(topic.path, error));
     });
   </script>
 </body>

@@ -4,32 +4,32 @@
     {
       "name": "Sound Spectrum",
       "path": "./soundspectrum/",
-      "description": "소리 진동수 스펙트럼 분석기"
+      "description": "소리 스펙트럼 분석기"
     },
     {
       "name": "Curling",
       "path": "./Curling/",
-      "description": "힘을 이용한 컬링게임"
+      "description": "힘의 표현과 컬링 게임"
     },
     {
       "name": "Buoyancy Game",
       "path": "./buoyancy-game/",
-      "description": "부력게임: 화물을 지켜라"
+      "description": "부력 게임 · 화물을 지켜라"
     },
     {
-      "name": "netForce",
+      "name": "Net Force",
       "path": "./netForce/",
-      "description": "물체에 작용하는 알짜힘을 맞춰보세요"
+      "description": "알짜힘 탐구실"
     },
     {
-      "name": "randomForce",
+      "name": "Random Force",
       "path": "./randomForce/",
-      "description": "무작위로 추가되는 힘으로부터 알짜힘을 찾아보세요"
+      "description": "무작위로 주어진 힘의 알짜힘 찾기"
     },
     {
-      "name": "Force-Motion",
+      "name": "Force and Motion",
       "path": "./Force-Motion/",
-      "description": "물체에 작용하는 힘과 운동상태 사이의 관계"
+      "description": "힘과 운동 · 운동의 세 가지 모습"
     }
   ]
 }
