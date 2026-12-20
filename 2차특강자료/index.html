@@ -223,6 +223,7 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 .design-scenes th{background:#f1f6f2;color:var(--b)}
 .design-scenes th:first-child{width:42%}
 @media(max-width:650px){.design-scenes{font-size:15px}.design-scenes :is(th,td){padding:.65em .4em}.design-scenes th:first-child{width:46%}}
+#youtube-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;background:#f1f6f2;padding:1em;max-height:52vh;overflow:auto;color:var(--ink)}
 </style></head>
 <body><header><a class="brand" href="#intro" aria-label="경기 임용 2차 득강 처음으로"><svg width="36" height="36" viewBox="0 0 36 36" fill="#205748" aria-hidden="true"><path d="M1 13 18 5l17 8-17 8zM7 18.1v7q11 8 22 0v-7l-11 5.2Z"/><path d="M33 14v10" stroke="#205748" stroke-width="2"/><path d="M33 21l-2 6h4z"/></svg>경기 임용 2차 득강</a>
 <nav><a href="#study">준비 경험</a><a href="#lesson">수업실연</a><a href="#interview">면접</a><a href="#advice">연습법</a><a href="#life">교직생활</a><a href="#library">자료실</a><button id="menu" aria-haspopup="dialog"><span id="where"></span>　☰ 목차</button></nav>
@@ -456,6 +457,57 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 <li><b>AI에 녹음 파일 바로 올리기</b><br>저는 녹음 파일을 지원하는 AI에 바로 전사를 맡기는 게 더 편하더라고요. 먼저 이렇게 요청해 보세요.
 <blockquote>녹음에서 내가 말한 내용을 그대로 글로 옮겨 줘. 반복한 말, 추임새, 중간에 끊긴 문장도 그대로 남겨 줘. 잘 안 들리는 부분은 [불명확]으로 표시해 줘. 요약이나 피드백은 나중에 할게.</blockquote></li>
 <li><b>전사문 확인 후 피드백 받기</b><br>녹음과 대조해 잘못 옮긴 부분만 고치세요. 이제 문제와 체크리스트를 첨부하고 아래 질문으로 피드백을 받아 보세요. 내가 의도한 답은 먼저 알려 주지 마세요.</li></ol></details>
+<details id="youtube-transcript"><summary>유튜브 영상 전사 예시 · 프롬프트와 MD 파일</summary>
+<p>실연 영상을 유튜브에 올려 뒀다면 아래 프롬프트에 영상 링크를 덧붙이세요. 컴퓨터에서 명령을 실행하고 파일을 저장할 수 있는 AI 도구에서 사용하세요. 다운로드와 처리가 허용된 영상만 대상으로 해 주세요.</p>
+<button type="button" class="pill" id="copy-transcript">프롬프트 복사</button> <a href="book/youtube-transcription.md" download="유튜브_영상_전사_프롬프트.md">MD 저장 ↓</a>
+<span role="status" id="copy-result"></span>
+<pre id="youtube-text" tabindex="0"># "유튜브 영상 음성 전사 작업"
+
+## 목표
+
+제공된 유튜브 영상의 실제 음성을 추출하고 전사하여 Markdown(.md) 파일로 저장한다.
+
+## 작업 절차
+
+1. 현재 실행 환경과 설치된 패키지를 확인한다.
+2. 필요한 경우 yt-dlp, FFmpeg, Whisper 또는 faster-whisper를 설치한다.
+3. 제공된 유튜브 링크에서 음원을 추출한다.
+4. 추출한 음원을 음성 인식 모델로 전사한다. 한국어 인식 정확도를 우선하여 실행 환경에 적합한 모델을 선택한다.
+5. 전사 결과를 Markdown 파일로 저장한다.
+6. 작업 완료 후 임시 음원 파일을 삭제한다.
+
+## 전사 지침
+
+- 기존 유튜브 자막이 아닌 실제 음성을 기반으로 전사한다.
+- 발화 내용을 요약하거나 재구성하지 않는다.
+- 반복 발화, 말더듬, 추임새, 문법적 오류를 가능한 한 보존한다.
+- 발화 구간별 타임스탬프를 기록한다.
+- 발화자가 여러 명인 경우 구분할 수 있는 범위에서 구분한다.
+- 청취가 불가능하거나 인식이 불확실한 부분은 명시한다.
+- 발화하지 않은 내용을 임의로 추가하지 않는다.
+
+## 산출물
+
+파일명: 영상제목_전사.md
+
+파일 구성:
+
+- 영상 제목
+- 원본 URL
+- 영상 길이
+- 사용한 음성 인식 모델
+- 전체 전사문
+
+## 실행 지침
+
+- Windows와 macOS의 실행 환경 차이를 고려한다.
+- 가능한 한 무료 로컬 음성 인식 모델을 사용한다.
+- 유료 API는 사용자 승인 없이 사용하지 않는다.
+- 명령어나 코드만 제시하지 말고 실제로 실행하여 결과물을 생성한다.
+- 오류가 발생하면 원인을 파악하고 해결을 시도한다.
+- 접근 권한이나 실행 환경의 제약으로 작업을 완료할 수 없다면 그 이유를 명시한다.
+- 다운로드 및 처리가 허용된 영상만 대상으로 한다.
+</pre></details>
 <details id="lesson-solo"><summary>수업실연 · 발문과 피드백 점검하기</summary>
 <p>교과서의 해당 부분과 성취기준, <a href="#checklist">수업실연 체크리스트(MD)</a>를 함께 첨부하세요. 시선과 동선은 영상을 보면서 직접 확인하세요.</p>
 <blockquote>학생의 답을 다음 발문으로 어떻게 이어 갔는지 먼저 짚어 줘. 평가 기준별로 내 말에서 근거를 찾아 줘. 글만으로 판단하기 어려운 항목은 남겨 두고, 가장 먼저 고칠 부분 하나를 골라 어떻게 말하면 좋을지 예를 들어 줘.</blockquote>
@@ -535,6 +587,7 @@ textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 </div></div></div>
 <h3 id="prompts" data-step>AI 솔플 자료</h3>
 <div class="resource"><a href="#ai-setup">프로젝트 설정과 AI 전사 ↑</a></div>
+<div class="resource"><a href="#youtube-transcript">유튜브 영상 전사 프롬프트 ↑</a></div>
 <div class="resource"><a href="#lesson-solo">수업실연 피드백 프롬프트 ↑</a></div>
 <div class="resource"><a href="#interview-solo">면접 답변 점검 프롬프트 ↑</a></div>
 <h3 id="examples" data-step>실제 수업 사례</h3>
@@ -677,4 +730,9 @@ if('IntersectionObserver' in window){
  },{threshold:.35});
  observer.observe(document.querySelector('.compare'));
 }
+document.getElementById('copy-transcript').onclick=async()=>{
+ const src=document.getElementById('youtube-text'),status=document.getElementById('copy-result');
+ try{await navigator.clipboard.writeText(src.textContent);status.textContent='복사했어요.'}
+ catch{window.getSelection().selectAllChildren(src);status.textContent='선택한 내용을 직접 복사해 주세요.'}
+};
 </script></body></html>
