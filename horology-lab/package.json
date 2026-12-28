@@ -1,0 +1,12 @@
+{
+  "name": "horology-lab",
+  "private": true,
+  "type":"module",
+  "scripts":{
+    "build":"esbuild web/view.jsx --bundle --minify --legal-comments=linked --outfile=view.js && esbuild web/bench.js --bundle --minify --outfile=bench.js",
+    "test":"node validation/b01.mts && node validation/b02-b03.mjs && node validation/b05-b06.mjs && node validation/movement.mjs",
+    "long":"node validation/long.mjs"
+  },
+  "dependencies":{"three":"0.188.0","react":"19.3.1","react-dom":"19.3.1","fflate":"0.8.4"},
+  "devDependencies":{"esbuild":"0.28.2"}
+}
