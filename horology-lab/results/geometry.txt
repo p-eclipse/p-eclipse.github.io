@@ -1,0 +1,35 @@
+EW-01 { kg: 0.0069065375673367235, inertia: 0.000003339536658234084 }
+{ side: 1, error: 0, collisions: 0, adjacent: 0, first: null }
+{
+  side: 1,
+  error: -0.01,
+  collisions: 398,
+  adjacent: 0,
+  first: { u: -0.8350000000000001, k: 0, index: 0 }
+}
+{ side: 1, error: 0.01, collisions: 0, adjacent: 0, first: null }
+{
+  side: 1,
+  error: -0.05,
+  collisions: 395,
+  adjacent: 0,
+  first: { u: -0.82, k: 0, index: 0 }
+}
+{ side: 1, error: 0.05, collisions: 0, adjacent: 0, first: null }
+{ side: -1, error: 0, collisions: 0, adjacent: 0, first: null }
+{ side: -1, error: -0.01, collisions: 0, adjacent: 0, first: null }
+{
+  side: -1,
+  error: 0.01,
+  collisions: 401,
+  adjacent: 0,
+  first: { u: -0.85, k: 0, index: 1 }
+}
+{ side: -1, error: -0.05, collisions: 0, adjacent: 0, first: null }
+{
+  side: -1,
+  error: 0.05,
+  collisions: 401,
+  adjacent: 0,
+  first: { u: -0.85, k: 0, index: 1 }
+}

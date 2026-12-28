@@ -1,12 +1,20 @@
 {
   "name": "horology-lab",
   "private": true,
-  "type":"module",
-  "scripts":{
-    "build":"esbuild web/view.jsx --bundle --minify --legal-comments=linked --outfile=view.js && esbuild web/bench.js --bundle --minify --outfile=bench.js",
-    "test":"node validation/b01.mts && node validation/b02-b03.mjs && node validation/b05-b06.mjs && node validation/movement.mjs",
-    "long":"node validation/long.mjs"
+  "type": "module",
+  "scripts": {
+    "build": "esbuild web/view.jsx --bundle --minify --legal-comments=linked --outfile=view.js && esbuild web/bench.js --bundle --minify --outfile=bench.js",
+    "test": "node validation/b01.mts && node validation/b02-b03.mjs && node validation/b05-b06.mjs && node validation/movement.mjs && node validation/geometry.mjs && node validation/extended.mjs",
+    "long": "node validation/long.mjs",
+    "m3": "c++ -std=c++17 -O3 -ffp-contract=off validation/long-m3.cpp -o validation/m3-run && node validation/seed.mjs | validation/m3-run 691200 4 validation/m3.bin"
   },
-  "dependencies":{"three":"0.188.0","react":"19.3.1","react-dom":"19.3.1","fflate":"0.8.4"},
-  "devDependencies":{"esbuild":"0.28.2"}
+  "dependencies": {
+    "three": "0.188.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

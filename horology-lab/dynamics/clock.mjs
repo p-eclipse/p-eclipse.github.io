@@ -108,7 +108,7 @@ export function run(clock, duration, event=()=>{}, maxBeats=Infinity) {
     if(Math.abs(s.a)>3.5*rad)s.stop='원호 범위 초과'
     if(s.mode==='chase'&&q.a>f.end)s.stop='충격면 이탈'
     if(s.mode==='chase'&&q.b<=0)s.stop='기동 실패'
-    if(s.x*k.travel>=p.height)s.stop='낙하 한계'
+    if(s.x*k.travel-(s.lift??0)>=p.height)s.stop='낙하 한계'
     if(kind)event(kind,s)
   }
   return s

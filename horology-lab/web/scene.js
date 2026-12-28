@@ -1,10 +1,14 @@
+import {escapeOutline,profile} from '../dynamics/geometry.mjs'
+import {fall} from '../dynamics/service.mjs'
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
+import {STLExporter} from 'three/addons/exporters/STLExporter.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {shaftAngles,hands} from '../dynamics/assembly.mjs'
 import {rad} from '../dynamics/train.mjs'
 export function scene(host){
   const world=new T.Scene(), camera=new T.OrthographicCamera(-150,150,150,-150,1,4000)
-  const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   host.append(renderer.domElement)
   const orbit=new OrbitControls(camera,renderer.domElement)
@@ -29,7 +33,9 @@ export function scene(host){
   function wheel(parent,R,n,z,depth,escape=false){
     const shape=new T.Shape()
     const root=escape?25:R-1.2
-    for(let i=0;i<n;i++)for(const [offset,radius] of [[-.5,root],[-.27,root],[-.16,R+1],[.16,R+1],[.27,root]]){
+    if(escape){
+      escapeOutline().forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y))
+    }else for(let i=0;i<n;i++)for(const [offset,radius] of [[-.5,root],[-.27,root],[-.16,R+1],[.16,R+1],[.27,root]]){
       const angle=(i+offset)*(Math.PI*2/n)
       const radiusAtTip=escape&&radius>root?30:radius
       const a=escape&&radius>root?i*2*Math.PI/n+Math.sign(offset)*.0025:angle
@@ -68,7 +74,11 @@ export function scene(host){
     const arm=group(anchor,0,0,0)
     arm.rotation.z=sign*.79
     bar(arm,0,-14,0,3,28,2,steel)
-    bar(arm,0,-29,-3,4,4,4,gold)
+    const outline=profile(sign)
+    const tip=new T.Shape()
+    outline.forEach(([x,y],i)=>i?tip.lineTo(x,y):tip.moveTo(x,y))
+    tip.lineTo(22*sign,-19);tip.closePath()
+    mesh(anchor,new T.ExtrudeGeometry(tip,{depth:2,bevelEnabled:false}),gold,0,0,-5)
   }
   disc(anchor,0,0,2,4,4,brass)
   const rod=group(world,0,183.9264,-85)
@@ -100,14 +110,38 @@ export function scene(host){
     camera.position.set(0,y,1500);camera.zoom=1;orbit.target.set(0,y,0);orbit.update();resize()
   }
   view(false)
-  return {view,draw({s,p},spread){
+  const parts=[...shafts,anchor,rod,dial]
+  let selected=3
+  function select(id){
+    selected=id
+    parts.forEach((part,i)=>part.traverse(m=>{
+      if(m.material)m.material.emissive.setHex(i===id?0x352008:0)
+    }))
+  }
+  select(selected)
+  async function exportPart(type){
+    if(type==='PNG')return new Promise(resolve=>renderer.domElement.toBlob(resolve))
+    const part=parts[selected].clone()
+    part.position.set(0,0,0)
+    part.rotation.set(0,0,0)
+    if(type==='STL'){
+      part.updateMatrixWorld(true)
+      return new STLExporter().parse(part,{binary:true})
+    }
+    part.scale.setScalar(.001)
+    return new GLTFExporter().parseAsync(part,{binary:true})
+  }
+  return {view,select,exportPart,
+    hide(value){parts[selected].visible=!value},
+    section(enabled){renderer.clippingPlanes=enabled?[new T.Plane(new T.Vector3(1,0,0),0)]:[]},
+    draw({s,p},spread){
     ;(s.axes??shaftAngles(s)).forEach((a,i)=>{
       shafts[i].rotation.z=a+(i===3?(p.side===1?42.5:132.5)*rad:0)
       shafts[i].position.z=spread?i*35:0
     })
     anchor.position.z=28+(spread?140:0)
     anchor.rotation.z=s.anchor??s.a;rod.rotation.z=s.a;bob.position.y=-p.bob*1000
-    weight.position.y=-105-(s.fall??s.x*.0098/480)*1000
+    weight.position.y=-105-(s.fall??fall(s))*1000
     cord.position.y=weight.position.y/2;cord.scale.y=-weight.position.y/200
     hands(s.x).forEach((a,i)=>needles[i].rotation.z=a)
     orbit.update();renderer.render(world,camera)
