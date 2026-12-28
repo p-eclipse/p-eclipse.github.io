@@ -1,7 +1,8 @@
 import {assembly,stepAssembly,withDisplay} from './assembly.mjs'
 import {rad,pallet,g} from './train.mjs'
 import {nominal} from './clock.mjs'
-export const tuned={bob:1.0091025,Q:998.35,backlash:.00005,fork:.00005,display:true}
+import {inertias} from '../cad/design.mjs'
+export const tuned={inertias:inertias.slice(0,4),anchor:inertias[4],drag:.01,bob:1.0091025,Q:998.35,backlash:.00005,fork:.00005,display:true}
 const faces=[pallet(1),pallet(-1)]
 // Diagnostic time-stepping model. The fourth shaft drives the anchor.
 // The last two coordinates are the independent anchor and pendulum.
@@ -35,7 +36,7 @@ export function stepMovement(m,h){
   const j=[0,0,0,-.03,0,.03*d*contact.slope,0]
   const gap=.03*(base+contact.x-contact.slope*u)
   a.constraints.push({name:'pallet',j,gap})
-  const force=stepAssembly(a,h)
+  const force=stepAssembly(a,h,-p.drag*p.mass*g*.0098/480)
   a.constraints.pop()
   a.v[6]=kick(a.q[6],a.v[6])
   // Split at transitions so the far face cannot act before release.

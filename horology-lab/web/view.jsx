@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {archive,download,decode,encode} from './archive.js'
+import {Recorder} from './recorder.js'
+import {design} from '../cad/design.mjs'
+import {download,decode,encode} from './archive.js'
 import {changeMass,wind,fall} from '../dynamics/service.mjs'
 import {create,run,nominal} from '../dynamics/clock.mjs'
 import {withDisplay} from '../dynamics/assembly.mjs'
@@ -15,15 +17,22 @@ function capture(){
   history.push({...clock.s})
   if(history.length>500)history.shift()
 }
-let branches=[],actions=[],loadId=0
+let branches=[],actions=[],loadId=0,asset=design,motion=null
+let recorder
+function records(){
+  if(!recorder||recorder.closed)recorder=new Recorder()
+  return recorder
+}
 const tabId=crypto.randomUUID?.()??String(Date.now())
 function snapshot(){return {clock,history,samples,support,actions}}
-function project(){return {version:'M1.2',active:snapshot(),branches}}
+function project(){return {version:'M1.2',active:snapshot(),branches,design:asset,motion}}
 function preserve(){branches.push(structuredClone(snapshot()))}
 function save(){download('HL-G01.hlab',encode(project()))}
 function restore(data){
   playing=false
   branches=data.branches
+  asset=data.design??asset
+  motion=data.motion??null
   ;({clock,history,samples,support,actions}=data.active)
 }
 async function openFile(file){
@@ -56,9 +65,7 @@ function App(){
     playing=false
     try{
       const key=sessionStorage.getItem('horology.owner')||localStorage.getItem('horology.last')
-      let data
-      try{data=decode(await archive(key))}
-      catch{data=decode(await archive(key+'.previous'));data.previous=true}
+      const data=await records().request('restore',key)
       restore(data);sync();notify(data.previous?'이전 세대 복구 완료':'자동 저장 복원 완료')
     }catch{notify('복구 가능한 자동 저장이 없습니다.')}
   }
@@ -69,12 +76,13 @@ function App(){
       const record=action(copy)
       preserve();clock=copy
       actions=[...actions,record];history=[];capture()
-      notify('외부 일 '+record.joules.toPrecision(5)+' J');sync()
+      notify(record.type==='wind'?'래칫 '+record.count+'칸 · 입력 '+record.input.toPrecision(4)+' J · 상승 '+record.joules.toPrecision(4)+' J':'외부 일 '+record.joules.toPrecision(5)+' J');sync()
     }catch(e){notify(e.message)}
   }
   async function exportFile(type){
     try{
-      if(type==='CSV')download('HL-G01.csv',['time_s,angle_rad,escape_rad,locks,loss_J',...history.map(z=>[z.t,z.a,z.x,z.beats,z.loss].join(','))].join('\n'))
+      if(type==='CAD')download('HL-G01-assembly.json',JSON.stringify(asset))
+      else if(type==='CSV')download('HL-G01.csv',['time_s,angle_rad,escape_rad,locks,loss_J',...history.map(z=>[z.t,z.a,z.x,z.beats,z.loss].join(','))].join('\n'))
       else if(type==='JSON')download('HL-G01.json',JSON.stringify(project()))
       else download(parts[part].split(' ')[0]+'.'+type.toLowerCase(),await camera.exportPart(type))
     }catch(e){notify(e.message)}
@@ -99,11 +107,13 @@ function App(){
     canvas.addEventListener('webglcontextrestored',()=>notify('그래픽 복원 완료'))
     let saving=false,previousStamp=''
     setInterval(async()=>{
-      const stamp=[clock.s.step,actions.length,branches.length,support,clock.p.mass,clock.p.Q,clock.p.bob,loadId].join('/')
-      if(bench||saving||!clock.s.step||previousStamp===stamp)return
+      const stamp=[motion?.t,clock.s.step,actions.length,branches.length,support,clock.p.mass,clock.p.Q,clock.p.bob,loadId].join('/')
+      if(bench||saving||(!clock.s.step&&!motion)||previousStamp===stamp)return
       saving=true
       try{
-        await archive(tabId,encode(project()))
+        const generation=loadId
+        await records().request('autosave',tabId,{project:project()})
+        if(generation!==loadId)return
         sessionStorage.setItem('horology.owner',tabId)
         localStorage.setItem('horology.last',tabId)
         previousStamp=stamp
@@ -132,17 +142,20 @@ function App(){
   function closeBench(){
     worker?.terminate();worker=null;bench=null;notify('');redraw()
   }
-  function inspect(){
+  function inspect(resume=false){
+    if(JSON.stringify(asset)!==JSON.stringify(design)){
+      notify('다른 조립 버전입니다. 보관된 CAD를 내보낼 수 있습니다.');return
+    }
     playing=false
     bench={...create().s}
     worker=new Worker('./bench.js')
     worker.onmessage=({data})=>{
       if(data.error)notify(data.error)
-      else if(data.done)notify('조립 시험 종료')
+      else if(data.done){motion=data.model;notify('조립 시험 종료');redraw()}
       else {bench=data;redraw()}
     }
     worker.onerror=()=>{closeBench();notify('HTTP 서버에서 조립 시험을 열어 주세요')}
-    worker.postMessage(tuned)
+    worker.postMessage({parameters:tuned,resume:resume===true?motion:null})
   }
   function reset(){
     if(clock.s.step)preserve()
@@ -188,6 +201,7 @@ function App(){
     }}>{tr('이전 잠금 복원','Previous lock')}</button></div>
     </>}
     <hr/><button disabled={!support} onClick={bench?closeBench:inspect}>{bench?tr('M1 실험으로 복귀','Return to M1'):tr('M3 조립 시험 · 12초','M3 test · 12 s')}</button>
+    {!bench&&motion?.a&&!motion.stop&&<button onClick={()=>inspect(true)}>M3 {motion.t.toFixed(1)} s에서 이어가기</button>}
     {bench&&<p>250 g · 3° · Q 998.35 · 윤열 유격과 포크 간극 각각 0.05 mm · 바늘 부하 포함<br/>최소 포착 여유 {Number.isFinite(s.margin)?s.margin.toFixed(4)+'°':'측정 중'}</p>}
     <output>{message}</output>{!bench&&<>
     <details><summary>{tr('실험 기록 · 부품 · 내보내기','Records · Parts · Export')}</summary>
@@ -205,7 +219,7 @@ function App(){
     {part===3&&<p>EW-01 · 황동 · 30치<br/>회전축 A04 · 외경 60 mm</p>}
     <label><input type="checkbox" checked={hidden} onChange={e=>{hide(e.target.checked);camera.hide(e.target.checked)}}/>{tr('선택 숨김','Hide selection')}</label>
     <label><input type="checkbox" onChange={e=>camera.section(e.target.checked)}/>{tr('중심 단면','Cross section')}</label>
-    <div className="row">{['CSV','JSON','PNG','STL','GLB'].map(t=><button key={t} onClick={()=>exportFile(t)}>{t}</button>)}</div>
+    <div className="row">{['CSV','JSON','PNG','STL','GLB','CAD'].map(t=><button key={t} onClick={()=>exportFile(t)}>{t}</button>)}</div>
     </details>
     <hr/><h2>{tr('새 실험','New experiment')}</h2>
     {[['mass',tr('동력추','Weight'),'g',100,2000,50],['amplitude',tr('초기 반진폭','Initial angle'),'°',1,3.5,.1],['bob',tr('진자추 중심','Bob distance'),'mm',980,1020,1],['Q',tr('품질 계수','Quality factor'),'',1000,4000,100]].map(([key,title,unit,min,max,step])=>

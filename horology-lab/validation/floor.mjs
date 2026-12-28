@@ -2,7 +2,7 @@ import {movement,stepMovement,tuned} from '../dynamics/movement.mjs'
 import {ratios,r} from '../dynamics/train.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const data=readFileSync(process.argv[2]??new URL('../results/tuned/extend.jsonl',import.meta.url),'utf8')
+const data=readFileSync(process.argv[2]??new URL('../results/assembly/extend.jsonl',import.meta.url),'utf8')
 const z=data.trim().split('\n').map(JSON.parse).find(z=>z.handoff)
 const [x,w,a,b,p,v]=z.state
 // Rebase by whole turns to retain precision. Keep lock parity and wire payout.

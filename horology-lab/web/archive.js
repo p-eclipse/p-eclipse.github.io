@@ -1,4 +1,5 @@
 import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate'
+import {design} from '../cad/design.mjs'
 import {create} from '../dynamics/clock.mjs'
 export function download(name,bytes){
   const link=document.createElement('a')
@@ -35,7 +36,9 @@ function crc(bytes){
 export function encode(data){
   const files={}
   if(data.version==='M1.2'){
-    files['project.json']=strToU8(JSON.stringify({version:'M1.3',count:data.branches.length}))
+    files['project.json']=strToU8(JSON.stringify({version:'M1.4',count:data.branches.length}))
+    files['assembly.json']=strToU8(JSON.stringify(data.design??design))
+    files['motion.json']=strToU8(JSON.stringify(data.motion??null))
     files['active.json']=strToU8(JSON.stringify(data.active))
     data.branches.forEach((b,i)=>files['branch-'+i+'.json']=strToU8(JSON.stringify(b)))
   }else files['project.json']=strToU8(JSON.stringify(data))
@@ -55,7 +58,7 @@ export function decode(bytes){
     const n=header.getUint16(cursor+28,true)
     const name=strFromU8(bytes.subarray(cursor+46,cursor+46+n))
     total+=header.getUint32(cursor+24,true)
-    if(total>16000000||sums.has(name)||!/^(project|active|branch-[0-9]+)\.json$/.test(name))throw Error('압축 항목')
+    if(total>16000000||sums.has(name)||!/^(project|active|assembly|motion|branch-[0-9]+)\.json$/.test(name))throw Error('압축 항목')
     sums.set(name,header.getUint32(cursor+16,true))
     cursor+=46+n+header.getUint16(cursor+30,true)+header.getUint16(cursor+32,true)
   }
@@ -67,14 +70,20 @@ export function decode(bytes){
   }
   const data=read('project.json')
   if(data.version==='M1.1')return {active:validate(data),branches:[]}
-  if(data.version==='M1.3'){
-    if(data.count!==sums.size-2)throw Error('분기 수')
+  if(['M1.3','M1.4'].includes(data.version)){
+    const bundled=data.version==='M1.4'
+    const asset=bundled?read('assembly.json'):design
+    const motion=bundled?read('motion.json'):null
+    if(asset.revision!==design.revision||asset.units!=='mm'||!Array.isArray(asset.parts)||
+      asset.parts.length!==design.parts.length||asset.parts.some((p,i)=>p.id!==design.parts[i].id||
+      !Array.isArray(p.outline)||!Number.isFinite(p.I)||p.I<=0))throw Error('조립체 형식')
+    if(data.count!==sums.size-(bundled?4:2))throw Error('분기 수')
     const active=validate(read('active.json')),branches=[],damaged=[]
     for(let i=0;i<data.count;i++){
       try{branches.push(validate(read('branch-'+i+'.json')))}
       catch{damaged.push(i+1)}
     }
-    return {active,branches,damaged}
+    return {active,branches,damaged,design:asset,motion}
   }
   if(data.version!=='M1.2'||!Array.isArray(data.branches))throw Error('버전')
   validate(data.active)

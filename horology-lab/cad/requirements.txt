@@ -1,0 +1,4 @@
+numpy==2.5.5
+trimesh==5.2.6
+shapely==2.2.0
+mapbox-earcut==2.1.0

@@ -1,7 +1,7 @@
 // D04 dynamic checks for the tuned M3 fixture. S1/S2 are refinement runs.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-const read=name=>readFileSync(new URL('../results/tuned/'+name+'.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse)
+const read=name=>readFileSync(new URL('../results/assembly/'+name+'.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse)
 for(const key of ['s3','s4']){
   const rows=read(key), end=rows.find(r=>r.seconds===691200)
   const diag=rows.find(r=>r.minForceN)

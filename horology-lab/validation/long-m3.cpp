@@ -9,7 +9,8 @@
 #include <cstdlib>
 using namespace std;
 constexpr double D=M_PI/180, pitch=6*D,
- A=.000012, gap=.00025, travel=.0098/480, T=.25*9.81*travel;
+ gap=.00025, travel=.0098/480;
+double A,T,drag;
 double J,c,K,P, minForce[4]={1e9,1e9,1e9,1e9};
 double axes[4], latest=0,prevTime=0,steady=0, precision=1e-8;
 
@@ -103,6 +104,8 @@ void restore(const Snapshot& z){
 int main(int argc,char**argv){
  if(scanf("%lf%lf%lf%lf%lf%lf%lf",&J,&s.x,&s.w,&s.a,&s.b,&s.p,&s.v)!=7)return 2;
  if(scanf("%lf%lf%lf%lf%lf%lf%lf",&P,&K,&c,&axes[0],&axes[1],&axes[2],&axes[3])!=7)return 2;
+ if(scanf("%lf%lf",&A,&drag)!=2)return 2;
+ T=.25*9.81*travel*(1-drag);
  if(getenv("TIGHT"))precision=1e-9;
  if(getenv("TRACE")){trace=fopen(getenv("TRACE"),"w");if(!trace)fail("trace");}
  initial=energy();

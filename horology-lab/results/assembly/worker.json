@@ -1,0 +1,13 @@
+{
+  "browser": "Chrome, isolated profile, localhost",
+  "source": "S3 beat records, 691211 rows",
+  "written": 40405665,
+  "duration_ms": 128.90000000223517,
+  "maximum_pending_bytes": 25165824,
+  "over_32_MiB_rejected": true,
+  "last_committed_before_termination": 12,
+  "recovered_after_termination": 12,
+  "all_bytes_matched": true,
+  "M3_export_s": 12,
+  "M3_resume_s": 24
+}

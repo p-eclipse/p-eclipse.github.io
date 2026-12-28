@@ -1,0 +1,10 @@
+GW-01 PN-02 max mm2 0.0
+GW-02 PN-03 max mm2 0.0
+GW-03 PN-04 max mm2 0.0
+DS-1 reverse54 max mm2 0.0
+DS-3 reverse141.5 max mm2 0.0
+M1 M2 max mm2 0.0
+M3 M4 max mm2 0.0
+12h hand envelope hour minute mm 1.7
+12h hand envelope minute second mm 32.39107705847528
+12h hand envelope hour second mm 44.38992338629725
