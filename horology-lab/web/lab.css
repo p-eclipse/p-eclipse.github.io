@@ -68,3 +68,10 @@ button,.file,select,.tools button,.bar button{padding:7px 6px}
 .bar button.primary{min-width:52px}time{font-size:14px;margin:0}
 .chart{padding:7px}.flag,.caption{left:10px}.tools select{max-width:85px}
 }
+.tag{position:absolute;transform:translateY(-50%);padding:4px 7px;border:0;background:#101a22d9;font-size:11px;letter-spacing:.02em;color:#afc2cc;white-space:nowrap}
+.tag.left{transform:translate(-100%,-50%)}
+.tag:before{content:"";position:absolute;width:var(--reach);right:100%;height:1px;top:50%;background:linear-gradient(90deg,#93afc929,#93afc99c);pointer-events:none}
+.tag.left:before{left:100%;transform:rotate(180deg)}
+.tag.chosen,.tag:hover{color:#f3cc8b;background:#30291f}
+.tag.chosen:before{background:#dfba7899}
+@media(max-width:600px){.labelToggle{display:none}}

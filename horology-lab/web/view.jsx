@@ -51,10 +51,11 @@ function App(){
   const host=useRef()
   const [english,language]=useState(false)
   const tr=(ko,en)=>english?en:ko
-  const [frame,update]=useState(0)
+  const [,update]=useState(0)
   const redraw=()=>update(n=>n+1)
   const [draft,setDraft]=useState({mass:250,amplitude:3,bob:994,Q:2000,display:false})
   const [message,notify]=useState('')
+  const [tags,mark]=useState(true)
   const [part,select]=useState(wheel)
   const [hidden,hide]=useState([])
   const [layers,setLayers]=useState(baseLayers)
@@ -77,6 +78,7 @@ function App(){
     hide(a=>a.filter(x=>x!==i))
   }
   function view(v){
+    if(v==='full'){isolate(false);setLayers(baseLayers);hide([]);spread=0;cut(false)}
     if(v==='contact'){setLayers(baseLayers);isolate(false);hide([]);cut(false);spread=0;choose(wheel)}
     camera.view(v);orient(v);redraw()
   }
@@ -102,10 +104,11 @@ function App(){
   function step(next){
     if(bench){
       if(!ready)return
+      replay=false
       let i=cursor+1
       if(next)while(i<frames.length-1&&frames[i].beats===bench.beats)i++
       seek(Math.min(i,frames.length-1))
-    }else if(support&&!clock.s.stop){playing=false;move(next,next?.01:clock.p.dt);redraw()}
+    }else if(support&&!clock.s.stop){playing=false;move(next,next ? .01 : clock.p.dt);redraw()}
   }
   const [speed,setSpeed]=useState(0)
   function sync(){
@@ -165,7 +168,7 @@ function App(){
     let saving=false,previousStamp=''
     setInterval(async()=>{
       const stamp=[motion?.t,clock.s.step,actions.length,branches.length,support,clock.p.mass,clock.p.Q,clock.p.bob,loadId].join('/')
-      if(bench||saving||(!clock.s.step&&!motion)||previousStamp===stamp)return
+      if(bench||saving||(!clock.s.step&&!motion&&!branches.length&&!actions.length&&support)||previousStamp===stamp)return
       saving=true
       try{
         const generation=loadId
@@ -206,7 +209,13 @@ function App(){
     document.addEventListener('visibilitychange',()=>{playing=replay=false;redraw()})
     requestAnimationFrame(loop)
   },[])
+  useEffect(()=>camera.labels(tags&&!solo&&!['contact','full','focus'].includes(angle),english),[tags,angle,solo,english])
   useEffect(()=>{camera.configure({part,hidden,solo,layers,section})},[part,hidden,solo,layers,section])
+  function exportFrames(){
+    const header='time_s,drum_rad,second_axis_rad,third_axis_rad,escape_rad,anchor_rad,pendulum_rad,fall_m,locks,mode,min_margin_deg'
+    const lines=frames.map(z=>[z.t,...z.axes,z.anchor,z.a,z.fall,z.beats,z.mode,Number.isFinite(z.margin)?z.margin:''].join(','))
+    download('HL-G01-M3.csv',[header,...lines].join('\n'))
+  }
   function closeBench(){
     worker?.terminate();worker=null;bench=null;frames=[];replay=ready=false;notify('');redraw()
   }
@@ -215,7 +224,7 @@ function App(){
       notify('다른 조립 버전입니다. 보관된 CAD를 내보낼 수 있습니다.');return
     }
     playing=false
-    plot('angle');frames=[];ready=replay=false;cursor=0;bench={...create().s};redraw()
+    notify('');plot('angle');frames=[];ready=replay=false;cursor=0;bench={...create().s};redraw()
     worker=new Worker('./bench.js')
     worker.onmessage=({data})=>{
       if(data.error){closeBench();notify(data.error)}
@@ -253,7 +262,7 @@ function App(){
     }}/></label></header>
     <main>
     <nav className={drawer==='tree'?'open':''}>
-      <div className="row"><h2>{tr('조립 트리','Assembly')}</h2><small>{found.length} / 69</small><button className="mobile" onClick={()=>toggle('')}>×</button></div>
+      <div className="row"><h2>{tr('조립 트리','Assembly')}</h2><small>{found.length} / 69</small><button className="mobile" aria-label={tr("닫기","Close")} onClick={()=>toggle('')}>×</button></div>
       <input type="search" placeholder={tr('부품명 또는 ID 검색','Find part or ID')} value={query} onChange={e=>search(e.target.value)}/>
       <div className="row"><button onClick={()=>{setLayers([0,1,2,3,4,5]);hide([]);isolate(false)}}>{tr('전체 표시','Show all')}</button><button onClick={home}>{tr('기본 보기','Default')}</button></div>
       {categories.map((c,g)=>{
@@ -268,12 +277,13 @@ function App(){
     </nav>
     <section>
       <div className="tools">
-        <button className="treeToggle" onClick={()=>toggle(drawer==='tree'?'':'tree')}>☰ {tr('부품','Parts')}</button>
+        <button className="treeToggle" aria-label={tr("부품","Parts")} onClick={()=>toggle(drawer==='tree'?'':'tree')}>☰ {tr('부품','Parts')}</button>
         <select aria-label="카메라" value={angle} onChange={e=>view(e.target.value)}>{views.map(([id,k,e])=><option key={id} value={id}>{tr(k,e)}</option>)}<option value="focus">{tr('선택 확대','Focus')}</option></select>
         <button title="F" onClick={()=>view('focus')}>◎ {tr('확대','Focus')}</button>
         <button aria-pressed={section} onClick={()=>cut(!section)}>{tr('단면','Cut')}</button>
         <button aria-pressed={!!spread} onClick={()=>{spread=spread?0:1;if(spread)view('iso');redraw()}}>{spread?tr('조립 보기','Assemble'):tr('분해 보기','Explode')}</button>
-        <button title="R" onClick={home}>↺</button>
+        <button className="labelToggle" aria-pressed={tags} onClick={()=>mark(!tags)}>{tr('명칭','Labels')}</button>
+        <button aria-label={tr("보기 초기화","Reset view")} title="R" onClick={home}>↺</button>
         <button className="mobile" onClick={()=>toggle('info')}>{tr('제어','Panel')}</button>
       </div>
       <div className="viewport">
@@ -297,6 +307,7 @@ function App(){
         <svg viewBox="0 0 600 76" preserveAspectRatio="none">
           <path d={'M0 '+(72+lo*68/(hi-lo))+'h600'} stroke="#3a5159"/>
           <polyline points={data.map((a,i)=>(600*i/Math.max(1,data.length-1))+','+(72-(a-lo)*68/(hi-lo))).join(' ')} fill="none" stroke="#e9bf81" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
+          {!data.length&&graph==='angle'&&<circle cx="5" cy={38-s.a/rad*68/7} r="3" fill="#e9bf81"/>}
         </svg>
         <div className="row seek">
           <button disabled={previous<0||!!bench&&!ready} onClick={()=>seek(previous)}>{bench?tr('이전 프레임','Back'):tr('이전 잠금 복원','Previous lock')}</button>
@@ -307,13 +318,13 @@ function App(){
       </div>
     </section>
     <aside className={drawer==='info'?'open':''}>
-      <div className="tabs">{[[ '관찰','Inspect'],['실험','Test'],['기록','Files']].map(([k,e],i)=><button key={i} className={tab===i?'active':''} disabled={!!bench&&i===2} onClick={()=>panel(i)}>{tr(k,e)}</button>)}<button className="mobile" onClick={()=>toggle('')}>×</button></div>
+      <div className="tabs">{[[ '관찰','Inspect'],['실험','Test'],['기록','Files']].map(([k,e],i)=><button key={i} className={tab===i?'active':''} disabled={!!bench&&i===2} onClick={()=>panel(i)}>{tr(k,e)}</button>)}<button className="mobile" aria-label={tr("닫기","Close")} onClick={()=>toggle('')}>×</button></div>
       {tab===0&&<>
       <h1>{english?item.en:item.ko} <small>{item.id}</small></h1>
       <label>{tr('재질','Material')}<b>{english?item.material:({brass:'황동',steel:'강철',bronze:'청동',aluminium:'알루미늄'})[item.material]}</b></label>
       <label>{tr('설계 질량','CAD mass')}<b>{(item.mass*1000).toFixed(3)} g</b></label>
       <label>{tr('두께','Depth')}<b>{+item.height.toFixed(3)} mm</b></label>
-      <label>{tr('축 관성','Inertia')}<b>{item.I.toExponential(3)} kg·m²</b></label>
+      <label>{tr('설계 기준축 관성','CAD inertia')}<b>{item.I.toExponential(3)} kg·m²</b></label>
       {item.axis>=0&&<label>{tr('회전축','Axis')}<b>A0{item.axis+1}</b></label>}
       {part===wheel&&<label>{tr('잇수','Teeth')}<b>30</b></label>}
       <div className="row"><button aria-pressed={solo} onClick={()=>isolate(!solo)}>{solo?tr('격리 해제','Unsolo'):tr('격리','Solo')}</button>
@@ -328,6 +339,7 @@ function App(){
       {tab!==2&&<>
     <button className="wide" disabled={!support} onClick={bench?closeBench:inspect}>{bench?tr('M1 실험으로 복귀','Return to M1'):tr('M3 조립 시험 · 12초','M3 test · 12 s')}</button>
     {!bench&&motion?.a&&!motion.stop&&<button onClick={()=>inspect(true)}>M3 {motion.t.toFixed(1)} s에서 이어가기</button>}
+    {bench&&ready&&<button onClick={exportFrames}>{tr('M3 프레임 CSV','M3 frame CSV')}</button>}
     {bench&&<p>250 g · 3° · Q 998.35 · 윤열 유격과 포크 간극 각각 0.05 mm · 바늘 부하 포함<br/>최소 포착 여유 {Number.isFinite(s.margin)?s.margin.toFixed(4)+'°':'측정 중'}</p>}
     </>}{tab===2&&!bench&&<>
     <h2>{tr("기록과 내보내기","Records & export")}</h2>

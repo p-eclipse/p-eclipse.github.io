@@ -31,7 +31,7 @@ export function scene(host,pick){
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   renderer.toneMapping=T.ACESFilmicToneMapping
   const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment()
-  world.environment=pm.fromScene(room,.04).texture
+  world.environment=pm.fromScene(room,.025).texture
   pm.dispose();room.dispose()
   const orbit=new OrbitControls(camera,canvas)
   orbit.minZoom=.15;orbit.maxZoom=100;orbit.zoomToCursor=true
@@ -48,7 +48,17 @@ export function scene(host,pick){
     const geo=new T.ExtrudeGeometry(shape,{depth:p.height,bevelEnabled:false})
     geo.translate(0,0,-p.height/2);geo.computeBoundingBox()
     const color=/^(plate|display|post)/.test(p.id)?0x324451:p.id==='second'?0xff774b:palette[p.material]
-    const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,metalness:.82,roughness:.32}))
+    const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,metalness:.82,roughness:.29}))
+    // Directional satin finish in local millimetres, independent of physics and export geometry.
+    m.material.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 localPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPoint=position;')
+      shader.fragmentShader='varying vec3 localPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        float azimuth=atan(localPoint.y,localPoint.x+0.00001);
+        float rings=sin(length(localPoint.xy)*17.)*.035;
+        float satin=.66+.22*cos(azimuth*2.+.6)+.12*sin(azimuth*4.)+rings;
+        diffuseColor.rgb*=satin;
+      `)
+    }
     m.name=p.id;world.add(m)
     const edge=new T.LineSegments(new T.EdgesGeometry(geo,35),new T.LineBasicMaterial({color:p.material==='brass'?0xffdc91:0xe3f5ff,transparent:true,opacity:.23}))
     m.add(edge)
@@ -114,6 +124,15 @@ export function scene(host,pick){
     part.scale.setScalar(.001)
     return new GLTFExporter().parseAsync(part,{binary:true})
   }
+  const tags=['anchor','EW-01','GW-03','GW-02','GW-01'].map((id,n)=>{
+    const i=parts.findIndex(p=>p.id===id)
+    const el=document.createElement('button')
+    el.className='tag '+(n%2?'left':'right')
+    el.onclick=()=>pick(i)
+    host.append(el)
+    return {el,i,n}
+  })
+  let annotate=true,english=false
   function draw({s,p},spread){
     const stamp=[s.t,s.a,s.x,s.fall,s.lift,p.bob,p.side,spread].join('/')
     if(stamp===last&&!dirty)return
@@ -130,9 +149,26 @@ export function scene(host,pick){
       if(id==='weight')m.position.y=-drop
     })
     wire.position.set(9.8,-(75+drop)/2,-32*(1+spread*2.5));wire.scale.y=75+drop
-    orbit.update();renderer.render(world,camera);dirty=false
+    orbit.update();renderer.render(world,camera)
+    const w=host.clientWidth,h=host.clientHeight
+    const occupied=[]
+    for(const {el,i,n} of tags){
+      const mesh=meshes[i],q=catalog[i]
+      const point=mesh.position.clone().project(camera)
+      const x=(point.x+1)*w/2,y=(1-point.y)*h/2
+      const dx=Math.min(w*.23,185)
+      el.hidden=!annotate||!mesh.visible||w<560||y<20||y>h-20||x<dx+65||x>w-dx-65||occupied.some(t=>t.n%2===n%2&&Math.abs(t.y-y)<36)
+      if(el.hidden)continue
+      occupied.push({n,y})
+      el.style.top=y+'px'
+      el.style.left=(x+(n%2?-dx:dx))+'px'
+      el.style.setProperty('--reach',(dx-5)+'px')
+      el.textContent=(english?q.en:q.ko)+' · '+q.id
+      el.classList.toggle('chosen',i===selected)
+    }
+    dirty=false
   }
-  return {view,configure,draw,exportPart,zoom(factor){
+  return {view,configure,draw,exportPart,labels(on,en){annotate=on;english=en;dirty=true},zoom(factor){
     camera.zoom=T.MathUtils.clamp(camera.zoom*factor,.15,100);camera.updateProjectionMatrix();dirty=true
   }}
 }
