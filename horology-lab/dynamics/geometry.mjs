@@ -56,3 +56,37 @@ export function wheelProperties(){
   }
   return {kg:area*8500e-9,inertia:polar*8500e-15}
 }
+
+// Re-solve the center locus for the measured, translated insert.
+// Limits are the lock/impulse intersection and the end of the impulse segment.
+export function fitPallet(side,dx=0,dy=0){
+  const f=pallet(side)
+  const cos=Math.cos(f.beta),sin=Math.sin(f.beta)
+  function zero(fn,lo,hi){
+    const left=fn(lo)
+    if(left*fn(hi)>0)throw Error('팰릿 경계 해 없음')
+    for(let i=0;i<48;i++){
+      const mid=(lo+hi)/2
+      if(fn(mid)*left>0)lo=mid
+      else hi=mid
+    }
+    return (lo+hi)/2
+  }
+  function face(u){
+    const target=f.sx*cos+f.sy*sin
+    return zero(x=>{
+      const [a,b]=f.point(x,u)
+      return (a-dx)*cos+(b-dy)*sin-target
+    },-2*rad,8*rad)
+  }
+  function local(u){
+    const [a,b]=f.point(face(u),u)
+    return [a-dx,b-dy]
+  }
+  const start=zero(u=>Math.hypot(...local(u))-f.lockRadius-side*f.radius,-1.4*rad,-.3*rad)
+  const end=zero(u=>{
+    const [x,y]=local(u)
+    return (x-f.ex)*(-sin)+(y-f.ey)*cos
+  },.6*rad,1.6*rad)
+  return {start,end,face}
+}

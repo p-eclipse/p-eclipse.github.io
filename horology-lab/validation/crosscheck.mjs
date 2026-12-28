@@ -1,10 +1,10 @@
-import {movement,stepMovement} from '../dynamics/movement.mjs'
+import {movement,stepMovement,tuned} from '../dynamics/movement.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {rad} from '../dynamics/train.mjs'
-for(const [scale,name] of [[1,'1'],[2,'05'],[4,'025']]){
-  const result=JSON.parse(readFileSync(new URL('../results/m3-'+name+'ms.jsonl',import.meta.url),'utf8').split('\n')[0])
-  const m=movement()
+for(const [scale,name] of [[1,'s1'],[2,'s2'],[4,'s3']]){
+  const result=JSON.parse(readFileSync(new URL('../results/tuned/'+name+'.jsonl',import.meta.url),'utf8').split('\n')[0])
+  const m=movement(tuned)
   for(let i=0;i<100;i++)stepMovement(m,.001)
   for(let i=0;i<11900*scale;i++)stepMovement(m,.001/scale)
   const delta=m.minMargin/rad-result.margin_deg

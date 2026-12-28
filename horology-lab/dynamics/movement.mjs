@@ -1,6 +1,7 @@
 import {assembly,stepAssembly,withDisplay} from './assembly.mjs'
 import {rad,pallet,g} from './train.mjs'
 import {nominal} from './clock.mjs'
+export const tuned={bob:1.0091025,Q:998.35,backlash:.00005,fork:.00005,display:true}
 const faces=[pallet(1),pallet(-1)]
 // Diagnostic time-stepping model. The fourth shaft drives the anchor.
 // The last two coordinates are the independent anchor and pendulum.
@@ -11,7 +12,7 @@ export function movement(options={}){
   const angle=-p.amplitude*rad
   a.q.push(angle,angle)
   a.v.push(0,0)
-  a.M.push(p.anchor,.2043541066666667)
+  a.M.push(p.anchor,.02*.994**2/3+.2*(p.bob**2+.04**2/2))
   const limit=p.fork/2
   a.constraints.push({name:'forkA',gap:limit,j:[0,0,0,0,0,.1,-.1],bilateral:!limit})
   if(limit)a.constraints.push({name:'forkB',gap:limit,j:[0,0,0,0,0,-.1,.1]})
@@ -23,7 +24,7 @@ export function stepMovement(m,h){
   const {q,v}=a
   const d=m.beats%2?-1:1, f=faces[d===1?0:1]
   const u=d*q[5], base=m.beats*6*rad
-  const K=.20874*g
+  const K=(.00994+.2*p.bob)*g
   const damping=Math.sqrt(K/a.M[6])/p.Q
   const kick=(angle,speed)=>speed-h*(K*Math.sin(angle)/a.M[6]+damping*speed)/2
   const before=v[6]

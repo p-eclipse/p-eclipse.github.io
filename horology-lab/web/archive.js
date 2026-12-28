@@ -23,20 +23,59 @@ export function validate(d){
   if(!Array.isArray(d.actions))throw Error('입력 이력')
   return d
 }
+// ZIP central directory CRCs protect each independent experiment.
+function crc(bytes){
+  let n=-1
+  for(const byte of bytes){
+    n^=byte
+    for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0)
+  }
+  return (n^-1)>>>0
+}
 export function encode(data){
-  const json=strToU8(JSON.stringify(data))
-  if(json.length>16000000)throw Error('저장 크기 초과')
-  return zipSync({'project.json':json},{level:0})
+  const files={}
+  if(data.version==='M1.2'){
+    files['project.json']=strToU8(JSON.stringify({version:'M1.3',count:data.branches.length}))
+    files['active.json']=strToU8(JSON.stringify(data.active))
+    data.branches.forEach((b,i)=>files['branch-'+i+'.json']=strToU8(JSON.stringify(b)))
+  }else files['project.json']=strToU8(JSON.stringify(data))
+  const bytes=zipSync(files,{level:0})
+  if(bytes.length>16001000||Object.keys(files).length>1024)throw Error('저장 크기 초과')
+  return bytes
 }
 export function decode(bytes){
-  if(bytes.length>16001000)throw Error('크기 초과')
-  let count=0
-  const entries=unzipSync(bytes,{filter:f=>{
-    if(++count!==1||f.name!=='project.json'||f.originalSize>16000000)throw Error('압축 항목')
-    return true
-  }})
-  const data=JSON.parse(strFromU8(entries['project.json']))
+  if(bytes.length>16001000||bytes.length<22)throw Error('크기 초과')
+  const header=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  const end=bytes.length-22
+  if(header.getUint32(end,true)!==0x06054b50)throw Error('ZIP 형식')
+  let cursor=header.getUint32(end+16,true),total=0
+  const sums=new Map()
+  for(let i=0;i<header.getUint16(end+10,true);i++){
+    if(i>=1024||header.getUint32(cursor,true)!==0x02014b50)throw Error('ZIP 색인')
+    const n=header.getUint16(cursor+28,true)
+    const name=strFromU8(bytes.subarray(cursor+46,cursor+46+n))
+    total+=header.getUint32(cursor+24,true)
+    if(total>16000000||sums.has(name)||!/^(project|active|branch-[0-9]+)\.json$/.test(name))throw Error('압축 항목')
+    sums.set(name,header.getUint32(cursor+16,true))
+    cursor+=46+n+header.getUint16(cursor+30,true)+header.getUint16(cursor+32,true)
+  }
+  if(cursor!==end)throw Error('ZIP 길이')
+  const entries=unzipSync(bytes)
+  function read(name){
+    if(!entries[name]||crc(entries[name])!==sums.get(name))throw Error('손상된 기록 '+name)
+    return JSON.parse(strFromU8(entries[name]))
+  }
+  const data=read('project.json')
   if(data.version==='M1.1')return {active:validate(data),branches:[]}
+  if(data.version==='M1.3'){
+    if(data.count!==sums.size-2)throw Error('분기 수')
+    const active=validate(read('active.json')),branches=[],damaged=[]
+    for(let i=0;i<data.count;i++){
+      try{branches.push(validate(read('branch-'+i+'.json')))}
+      catch{damaged.push(i+1)}
+    }
+    return {active,branches,damaged}
+  }
   if(data.version!=='M1.2'||!Array.isArray(data.branches))throw Error('버전')
   validate(data.active)
   data.branches.forEach(validate)
@@ -52,7 +91,11 @@ export async function archive(key,bytes){
       const db=request.result
       const tx=db.transaction('runs',bytes?'readwrite':'readonly')
       const store=tx.objectStore('runs')
-      const op=bytes?store.put(bytes,key):store.get(key)
+      const op=store.get(key)
+      if(bytes)op.onsuccess=()=>{
+        if(op.result)store.put(op.result,key+'.previous')
+        store.put(bytes,key)
+      }
       tx.oncomplete=()=>{db.close();resolve(op.result)}
       tx.onabort=()=>{db.close();reject(tx.error)}
     }

@@ -5,6 +5,7 @@ import {changeMass,wind,fall} from '../dynamics/service.mjs'
 import {create,run,nominal} from '../dynamics/clock.mjs'
 import {withDisplay} from '../dynamics/assembly.mjs'
 import {rad} from '../dynamics/train.mjs'
+import {tuned} from '../dynamics/movement.mjs'
 import {scene} from './scene.js'
 
 const modes={lock:'잠금',chase:'충격면 접근',push:'동력 전달',drop:'자유 낙하',impulse:'충격면'}
@@ -29,7 +30,9 @@ async function openFile(file){
   const id=++loadId
   if(!file||file.size>16001000)throw Error()
   const data=decode(new Uint8Array(await file.arrayBuffer()))
-  if(id===loadId)restore(data)
+  if(id!==loadId)return
+  restore(data)
+  return data.damaged?.length?'손상된 분기 제외 · '+data.damaged.join(', '):'복원 완료'
 }
 const parts=['GW-01 · A01','GW-02 · A02','GW-03 · A03','EW-01 · A04','AN-01 · A05','P01','표시계']
 function App(){
@@ -52,9 +55,11 @@ function App(){
   async function recover(){
     playing=false
     try{
-      const key=localStorage.getItem('horology.last')
-      const data=decode(await archive(key))
-      restore(data);sync();notify('자동 저장 복원 완료')
+      const key=sessionStorage.getItem('horology.owner')||localStorage.getItem('horology.last')
+      let data
+      try{data=decode(await archive(key))}
+      catch{data=decode(await archive(key+'.previous'));data.previous=true}
+      restore(data);sync();notify(data.previous?'이전 세대 복구 완료':'자동 저장 복원 완료')
     }catch{notify('복구 가능한 자동 저장이 없습니다.')}
   }
   function modify(action){
@@ -94,11 +99,12 @@ function App(){
     canvas.addEventListener('webglcontextrestored',()=>notify('그래픽 복원 완료'))
     let saving=false,previousStamp=''
     setInterval(async()=>{
-      const stamp=[clock.s.step,actions.length,branches.length,support].join('/')
+      const stamp=[clock.s.step,actions.length,branches.length,support,clock.p.mass,clock.p.Q,clock.p.bob,loadId].join('/')
       if(bench||saving||!clock.s.step||previousStamp===stamp)return
       saving=true
       try{
         await archive(tabId,encode(project()))
+        sessionStorage.setItem('horology.owner',tabId)
         localStorage.setItem('horology.last',tabId)
         previousStamp=stamp
       }catch{playing=false;notify('자동 저장 실패 · 파일로 저장하세요')}
@@ -117,7 +123,7 @@ function App(){
         sim=clock.s.t;wall=now
       }
       prev=now
-      camera.draw(bench?{s:bench,p:nominal}:clock,spread)
+      camera.draw(bench?{s:bench,p:{...nominal,...tuned}}:clock,spread)
       requestAnimationFrame(loop)
     }
     document.addEventListener('visibilitychange',()=>{playing=false;redraw()})
@@ -136,7 +142,7 @@ function App(){
       else {bench=data;redraw()}
     }
     worker.onerror=()=>{closeBench();notify('HTTP 서버에서 조립 시험을 열어 주세요')}
-    worker.postMessage({backlash:.00005,fork:.00005,display:true})
+    worker.postMessage(tuned)
   }
   function reset(){
     if(clock.s.step)preserve()
@@ -145,13 +151,13 @@ function App(){
       inertias:draft.display?withDisplay(nominal.inertias):nominal.inertias})
     capture();redraw()
   }
-  const s=bench??clock.s, p=bench?nominal:clock.p
+  const s=bench??clock.s, p=bench?{...nominal,...tuned}:clock.p
   const disabled=!!bench||!support||!!s.stop
   return <><header><strong>Horology Lab</strong><button onClick={()=>language(!english)}>{english?'한국어':'EN'}</button><small>HL-G01　/　{tr('중력추식 진자시계','Gravity pendulum clock')}</small>
-    <div style={{flex:1}}/><button disabled={!!bench} onClick={save}>{tr('기록 저장','Save')}</button>
+    <div style={{flex:1}}/><button disabled={!!bench} onClick={()=>{try{save()}catch(e){notify(e.message)}}}>{tr('기록 저장','Save')}</button>
     <label className="file">{tr('열기','Open')}<input disabled={!!bench} hidden type="file" accept=".hlab" onChange={async e=>{
       playing=false
-      try{await openFile(e.target.files[0]);notify('복원 완료')
+      try{notify(await openFile(e.target.files[0]))
         const p=clock.p;setDraft({mass:p.mass*1000,bob:p.bob*1000,amplitude:p.amplitude,Q:p.Q,display:!!p.display})
       }catch{notify('호환되는 .hlab 파일을 확인하세요')}
       e.target.value='';redraw()
@@ -182,7 +188,7 @@ function App(){
     }}>{tr('이전 잠금 복원','Previous lock')}</button></div>
     </>}
     <hr/><button disabled={!support} onClick={bench?closeBench:inspect}>{bench?tr('M1 실험으로 복귀','Return to M1'):tr('M3 조립 시험 · 12초','M3 test · 12 s')}</button>
-    {bench&&<p>250 g · 3° · 윤열 유격과 포크 간극 각각 0.05 mm · 바늘 부하 포함<br/>최소 포착 여유 {Number.isFinite(s.margin)?s.margin.toFixed(4)+'°':'측정 중'}</p>}
+    {bench&&<p>250 g · 3° · Q 998.35 · 윤열 유격과 포크 간극 각각 0.05 mm · 바늘 부하 포함<br/>최소 포착 여유 {Number.isFinite(s.margin)?s.margin.toFixed(4)+'°':'측정 중'}</p>}
     <output>{message}</output>{!bench&&<>
     <details><summary>{tr('실험 기록 · 부품 · 내보내기','Records · Parts · Export')}</summary>
     <p>실제 배속 ×{speed.toFixed(2)} · 탈진차 {(s.x/rad).toFixed(2)}°<br/>손실 {(s.loss*1e6).toFixed(2)} μJ · 공급 전력 {(p.mass*9.81*.0098*s.w/480*1e6).toFixed(3)} μW</p>

@@ -8,9 +8,13 @@
 #include <algorithm>
 #include <cstdlib>
 using namespace std;
-constexpr double D=M_PI/180, pitch=6*D, K=.20874*9.81, P=.2043541066666667,
+constexpr double D=M_PI/180, pitch=6*D,
  A=.000012, gap=.00025, travel=.0098/480, T=.25*9.81*travel;
-double J,c=sqrt(P*K)/2000;
+double J,c,K,P, minForce[4]={1e9,1e9,1e9,1e9};
+double axes[4], latest=0,prevTime=0,steady=0, precision=1e-8;
+
+double work=0;
+FILE* trace=nullptr;
 struct State { double x,w,a,b,p,v; } s;
 int beats=0, phase=0;
 double margin=10, last=0, interval=0, peak=0, minimum=10, maximum=0, damp=0,loss=0;
@@ -47,11 +51,22 @@ void step(double t,double h){
  }
  double nw=w-L/J, nb=s.b+(slope*L-fork)/A, nv=v+fork/P;
  double na=s.a+h*nb, np=s.p+h*nv, nx=s.x+h*nw;
- if(h>1e-8 && ((!phase&&d*na>=-.85*D&&d*nb>0)||(phase==1&&d*na>=1.15*D)||(phase==2&&L>0))){
+ if(h>precision && ((!phase&&d*na>=-.85*D&&d*nb>0)||(phase==1&&d*na>=1.15*D)||(phase==2&&L>0))){
    splits++;step(t,h/2);step(t+h/2,h/2);return;
  }
  if(!isfinite(np)||abs(na)>3.5*D||abs(na-np)>gap+1e-9)fail("geometry");
- if((nw-s.w)/h>9.81/travel)fail("line slack");
+ // Reconstruct the constraint reactions from upstream momentum balance.
+ const double acc=(nw-s.w)/h;
+ const double wire=.25*(9.81-travel*acc);
+ const double mesh0=(wire*.0098-axes[0]*acc/480)/.048;
+ const double mesh1=(mesh0*.006-axes[1]*acc/60)/.040;
+ const double mesh2=(mesh1*.005-axes[2]*acc/7.5)/.0375;
+ const double reactions[]={wire,mesh0,mesh1,mesh2};
+ for(int i=0;i<4;i++){
+   if(reactions[i]<0)fail("contact opened");
+   minForce[i]=min(minForce[i],reactions[i]);
+ }
+ work+=.5*L*slope*(s.b+nb);
  maxGap=max(maxGap,max(0.,nx-limit-slope*(na-s.a))*.03);
  // Only differential impulse work counts as internal dissipation.
  loss+=.5*(L*(s.w+nw-slope*(s.b+nb))+fork*(s.b+nb-s.v-nv));
@@ -64,7 +79,14 @@ void step(double t,double h){
    if(margin<=0)fail("capture");
    if(last)interval=max(interval,abs(t+h-last-1));
    last=t+h;
-   maximum=max(maximum,peak);minimum=min(minimum,peak);peak=0;
+   latest=peak/D; maximum=max(maximum,peak);minimum=min(minimum,peak);peak=0;
+   if(trace)fprintf(trace,"%d,%.10f,%.12g,%.12g\n",beats+1,last,work,abs(np));
+   work=0;
+   if((beats+1)%1000==0){
+     if(prevTime>0)steady=(last-prevTime)/500;
+     prevTime=last;
+   }
+
    beats++;phase=0;s.x-=pitch;
    worst=max(worst,abs(initial-energy()+T*beats*pitch-damp-loss));
  }
@@ -80,6 +102,9 @@ void restore(const Snapshot& z){
 }
 int main(int argc,char**argv){
  if(scanf("%lf%lf%lf%lf%lf%lf%lf",&J,&s.x,&s.w,&s.a,&s.b,&s.p,&s.v)!=7)return 2;
+ if(scanf("%lf%lf%lf%lf%lf%lf%lf",&P,&K,&c,&axes[0],&axes[1],&axes[2],&axes[3])!=7)return 2;
+ if(getenv("TIGHT"))precision=1e-9;
+ if(getenv("TRACE")){trace=fopen(getenv("TRACE"),"w");if(!trace)fail("trace");}
  initial=energy();
  const long long scale=argc>2?atoll(argv[2]):1;
  if(scale<1 || scale>16)return 2;
@@ -94,9 +119,15 @@ int main(int argc,char**argv){
    if(fseek(fp,69119*sizeof(Snapshot),SEEK_SET)||fread(&end,sizeof end,1,fp)!=1)fail("checkpoint");
    restore(end);
    if(beats<690000||beats>700000)fail("invalid checkpoint");
+   bool exported=false;
    for(long long i=691200000*scale;i<ticks;i++){
      step(i*dt,dt);
      double fall=.000005971875+(beats*pitch+s.x)*travel;
+     if(!exported && fall>=1.5-3e-6 && phase==0){
+       printf("{\"handoff\":%.10f,\"beats\":%d,\"fall\":%.17g,\"state\":[%.17g,%.17g,%.17g,%.17g,%.17g,%.17g]}\n",
+         (i+1)*dt,beats,fall,s.x,s.w,s.a,s.b,s.p,s.v);
+       exported=true;
+     }
      if(fall>=1.5){
        printf("{\"limit_s\":%.7f,\"locks\":%d,\"fall_m\":%.12f}\n",(i+1)*dt,beats,fall);
        break;
@@ -118,6 +149,8 @@ int main(int argc,char**argv){
    }
  }
 
+ if(trace){fclose(trace);trace=nullptr;}
+ printf("{\"lastPeak\":%.9f,\"lastLock\":%.10f,\"period\":%.12f,\"minForceN\":[%.10g,%.10g,%.10g,%.10g]}\n",latest,last,steady,minForce[0],minForce[1],minForce[2],minForce[3]);
  if(fp && ticks>=691200000*scale){
    for(int index:{0,128,937,3904,8639,14542,32000,43054,60012,69118}){
      const auto start=chrono::steady_clock::now();

@@ -1,4 +1,4 @@
-import {profile,tooth,rotate,wheelProperties} from '../dynamics/geometry.mjs'
+import {fitPallet,profile,tooth,rotate,wheelProperties} from '../dynamics/geometry.mjs'
 import {pallet,rad} from '../dynamics/train.mjs'
 import assert from 'node:assert/strict'
 const edges=[profile(1),profile(-1)]
@@ -9,16 +9,17 @@ function intersects(a,b,c,d){
 console.log('EW-01',wheelProperties())
 for(const side of [1,-1]){
   const f=pallet(side)
-  for(const error of [0,-.01,.01,-.05,.05]){
+  for(const [error,dy] of [[0,0],...[-.01,.01,-.05,.05].flatMap(x=>[[x,0],[0,x],[x,x],[x,-x]])]){
+    const path=fitPallet(side,error,dy)
     let collisions=0,adjacent=0, first=null
     const outline=tooth()
     for(let i=0;i<=400;i++){
-      const u=f.start+(f.end-f.start)*i/400
-      const x=f.face(u).x
+      const u=path.start+(path.end-path.start)*i/400
+      const x=path.face(u)
       const psi=(side===1?42.5:132.5)*rad+x
       for(const [index,edge] of edges.entries()){
         const points=edge.map(([a,b])=>{
-          const [rx,ry]=rotate([a+error,b],side*u)
+          const [rx,ry]=rotate([a+error,b+dy],side*u)
           return [rx,42.4264+ry]
         })
         const nominal=index===0?42.5:132.5
@@ -37,7 +38,9 @@ for(const side of [1,-1]){
         }
       }
     }
-    console.log({side,error,collisions,adjacent,first})
+    assert.equal(collisions,0)
+    assert.equal(adjacent,0)
+    console.log(side,error,dy,path.start/rad,path.end/rad,collisions,adjacent,first)
   }
 }
 // D05 axial clearance, using thickness 1 mm around each hand midplane.

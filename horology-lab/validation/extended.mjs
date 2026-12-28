@@ -75,3 +75,18 @@ for(const amplitude of [2.46,3.01]){
   assert.ok(amplitude<2.7?supply>0:supply<0)
   console.log('E08',amplitude,supply,energy(c.s,k))
 }
+
+// Corruption in a single experiment leaves the other branches readable.
+const two=encode({...data,branches:[snapshot(a),snapshot(a)]})
+const tag=new TextEncoder().encode('branch-0.json')
+const start=Buffer.from(two).indexOf(tag)
+assert.ok(start>0)
+two[start+tag.length+10]^=1
+const recovered=decode(two)
+assert.deepEqual(recovered.damaged,[1])
+assert.deepEqual(recovered.branches[0].clock,a)
+const broken=encode(data)
+const label=Buffer.from('active.json')
+broken[Buffer.from(broken).indexOf(label)+label.length+10]^=1
+assert.throws(()=>decode(broken))
+console.log('Isolated damaged branch, rejected damaged active state')
