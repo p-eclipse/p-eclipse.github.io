@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild web/view.jsx --bundle --minify --legal-comments=linked --outfile=view.js && esbuild web/bench.js --bundle --minify --outfile=bench.js && esbuild web/record-worker.js --bundle --minify --outfile=record-worker.js",
-    "test": "node validation/b01.mts && node validation/b02-b03.mjs && node validation/b05-b06.mjs && node validation/movement.mjs && node validation/geometry.mjs && node validation/extended.mjs && node validation/crosscheck.mjs && node validation/clearance.mjs && node validation/ratchet.mjs && node validation/assets.mjs",
+    "build": "esbuild web/view.jsx --bundle --minify --legal-comments=linked --outfile=view.js && esbuild web/bench.js --bundle --minify --outfile=bench.js && esbuild web/record-worker.js --bundle --minify --outfile=record-worker.js && esbuild web/studio.jsx --bundle --minify --legal-comments=inline --outfile=studio.js",
+    "test": "node validation/b01.mts && node validation/b02-b03.mjs && node validation/b05-b06.mjs && node validation/movement.mjs && node validation/geometry.mjs && node validation/extended.mjs && node validation/crosscheck.mjs && node validation/clearance.mjs && node validation/ratchet.mjs && node validation/assets.mjs && node validation/watches.mjs",
     "long": "node validation/long.mjs",
     "m3": "c++ -std=c++17 -O3 -ffp-contract=off validation/long-m3.cpp -o validation/m3-run && node validation/seed.mjs | validation/m3-run 691200 4 validation/m3.bin",
     "verify": "node validation/acceptance.mjs && node validation/floor.mjs && node validation/final.mjs"

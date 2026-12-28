@@ -1,3 +1,11 @@
+# Horology Lab 개발 재개
+
+첫 화면은 손목시계 스튜디오다. [WATCHES.md](WATCHES.md)를 먼저 읽는다. 기존 진자 모델은 pendulum.html로 옮겼다.
+
+- dynamics/watches.mjs에 프리셋·운동 모델·조작이 있다. web/watch3d.js는 3D 표현, web/studio.jsx와 web/studio.css는 조작과 화면을 담당한다. studio.js는 생성물이다.
+- 아래 설치·빌드 절차를 그대로 사용한다. npm test에 validation/watches.mjs가 포함된다. 로컬 서버를 실행한 뒤 node validation/studio-browser.mjs로 손목시계를, node validation/ui-browser.mjs로 진자 모델을 확인한다.
+- 다섯 교육용 모델, 조작, 정비, 비교, 자동 저장까지 구현했다. 다음 정밀화 우선순위는 칼리버별 치수·축 배치 확보, 개별 윤열 및 탈진기 반력 검증, 감기와 발전 회로의 실측 보정이다. 이후 NH36·9015·크로노그래프 등으로 확장한다. 진자 시험과 손목시계 검증을 분리한다.
+
 # HL-G01.2 화면 개발 재개 지점
 
 기준 물리 커밋 49d9fe8, 3D 작업 첫 커밋 0a27d14. 화면 개편과 아래 로컬 검사를 완료했다. 중단 후에는 git status와 git log -2로 로컬 변경과 마지막 커밋을 확인하고 README.md에서 사용 흐름을 읽는다. 이전 물리 검증 수치와 한계는 Assembly-validation.md에 있다.

@@ -11,7 +11,7 @@ try{
  const click=name=>p.getByRole('button',{name,exact:true}).click()
  const read=async()=>parseFloat(await p.locator('time').innerText())
  const shot=async name=>{if(process.argv[2])await p.screenshot({path:process.argv[2]+'/'+name+'.png'})}
- await p.goto(process.env.LAB_URL||'http://127.0.0.1:8736/')
+ await p.goto(process.env.LAB_URL||'http://127.0.0.1:8736/pendulum.html')
  await p.locator('.tag.chosen').waitFor()
  await click('1 ms')
  assert.equal(await read(),.001)

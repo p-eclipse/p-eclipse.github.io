@@ -1,6 +1,20 @@
-# Horology Lab · HL-G01 중력식 진자시계
+# Horology Lab · 무브먼트 스튜디오
 
-[3D 관찰 화면](https://p-eclipse.github.io/horology-lab/) · [최신 검증](Assembly-validation.md) · [조립체 GLB](cad/HL-G01.glb) · [이전 M3 검증 결과](M3-tuned.md) · [초기 M3 시험](M3-results.md) · [초기 B02~B06 기록](B02-B06-results.md)
+[시뮬레이터 실행](https://p-eclipse.github.io/horology-lab/) · [사용법과 사양 출처](WATCHES.md) · [개발 재개](CONTINUE.md)
+
+![NH35 원리 모델](results/studio/studio.png)
+
+NH35, ETA 6497-1, ETA 2824-2, MIYOTA 2035, Grand Seiko 9R65를 참고한 다섯 교육용 모델을 선택한다. 무브먼트에서 로터·밸런스·윤열을 관찰하고, 다이얼에서 기계식 비트와 쿼츠 펄스, 스프링 드라이브 연속 회전을 비교한다. 내부 배치와 물리 계수는 추정값이다.
+
+**첫 실험**에서 NH35의 흔들기를 누른 뒤 로터 숨김으로 밸런스를 관찰한다. 다이얼로 전환하고 무브먼트 비교를 켠다. 계측 탭에서 기준 편차를 조정하고 +1시간으로 표시차를 확인한다. 모델별 상태는 브라우저에 저장된다.
+
+[다이얼](results/studio/dial.png) · [쿼츠](results/studio/quartz.png) · [모바일](results/studio/studio-phone.png)
+
+아래부터는 기존 진자시계 전용 문서와 시험 결과다.
+
+## 별도 실험실 · HL-G01 중력식 진자시계
+
+[진자시계 실행](https://p-eclipse.github.io/horology-lab/pendulum.html) · [최신 검증](Assembly-validation.md) · [조립체 GLB](cad/HL-G01.glb) · [이전 M3 검증 결과](M3-tuned.md) · [초기 M3 시험](M3-results.md) · [초기 B02~B06 기록](B02-B06-results.md)
 
 **HL-G01.2 추정 설계로 B02~B06의 기본 운전 회귀 시험을 완료했다.** 69개 부품의 3D 형상과 관성, 래칫·폴, 기록 Worker를 검증했다. 8일간 691,211회 잠겼다. S3의 누적 표시 오차는 +11초, 최대 에너지 잔차는 0.07964%였다. S1과 S2는 잔차 기준을 초과했다.
 
