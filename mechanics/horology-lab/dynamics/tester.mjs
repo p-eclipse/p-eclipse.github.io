@@ -1,3 +1,4 @@
+import {assembly} from './layout.mjs'
 /* Reduced lever bench. SI angles and time, energies in µJ, torques in µN m.
    Ideal train, zero-duration half-tooth release at an armed centre crossing.
    Finite contact, draw, tooth clearances and start-up from rest are not modelled. */
@@ -17,28 +18,29 @@ export function check(c){
 }
 export function make(c=defaults){
  check(c)
+ const layout=assembly(c),electronic=layout.type!=='mechanical'
  const I=c.inertia*.001,k=c.stiffness,omega=Math.sqrt(k/I)
- const a=c.fault==='hold'?0:-c.launch*tau/360
+ const a=electronic||c.fault==='hold'?0:-c.launch*tau/360
  const ratio=c.barrel/12*8*c.third/10*c.fourth/8
- const s={c:{...c},I,k,omega,ratio,a,v:0,x:0,b:0,w:0,n:0,t:0,steps:0,armed:false,
-  wind:c.fault==='empty'?0:c.turns*tau,loss:0,delivered:0,input:0,events:[],peak:Math.abs(a),trace:[],last:0}
+ const s={layout,c:structuredClone(c),pulses:0,brake:0,battery:layout.parts.includes('cell')?30000:0,I,k,omega,ratio,a,v:0,x:0,b:0,w:0,n:0,t:0,steps:0,armed:false,
+  wind:!layout.parts.includes('spring')||c.fault==='empty'?0:c.turns*tau,loss:0,delivered:0,input:0,events:[],peak:Math.abs(a),trace:[],last:0}
  s.initial=energy(s)
  return s
 }
 export const stored=s=>s.c.spring*(.6*s.wind+.2*s.wind**2/(6*tau))
 export const torque=s=>s.wind>0?s.c.spring*(.6+.4*s.wind/(6*tau)):0
 export const free=s=>['fork','train'].includes(s.c.fault)
-const freeI=s=>s.c.fault==='fork'?.00008*s.ratio**2:.08
-export const energy=s=>stored(s)+.5*(s.I*s.v**2+s.k*s.a**2+freeI(s)*s.w**2)
+const freeI=s=>(s.layout.type==='drive'||s.c.fault==='fork')?.00008*s.ratio**2:.08
+export const energy=s=>s.battery+stored(s)+.5*(s.I*s.v**2+s.k*s.a**2+freeI(s)*s.w**2)
 export const residual=s=>energy(s)+s.loss-s.initial-s.input
 export function wind(s){
- if(s.c.fault==='empty')return
+ if(!s.layout.parts.includes('spring')||s.c.fault==='empty')return
  const before=stored(s)
  s.wind=Math.min(6*tau,s.wind+tau)
  s.input+=stored(s)-before
 }
 export function launch(s){
- if(s.c.fault==='hold')return
+ if(s.layout.type!=='mechanical'||s.c.fault==='hold')return
  const e=energy(s)
  s.a=-s.c.launch*tau/360;s.v=0;s.armed=false;s.peak=Math.abs(s.a)
  s.input+=energy(s)-e
@@ -74,9 +76,33 @@ function oscillator(s,h){
  s.loss+=.5*(s.I*(v*v-s.v*s.v)+s.k*(a*a-s.a*s.a))
 }
 export const dt=1/2000
+// Equivalent motor reduction 3:1. The glide generator turns 48 times per control shaft revolution.
+function electronic(s,h){
+ if(s.layout.type==='quartz'){
+  s.pulses+=32768*h
+  if(s.pulses>=32768-1e-7&&s.battery>=1){
+   s.pulses=Math.max(0,s.pulses-32768)
+   s.x+=Math.PI/3;s.n++;s.battery--;s.loss++
+  }
+  return
+ }
+ const J=freeI(s),before=J*s.w*s.w/2
+ const target=tau/6/s.ratio
+ const drive=torque(s)
+ // Generator feedback opposes motion only. No drive is supplied by the reference.
+ const drag=500
+ const desired=(drive-drag*target+J*(s.w-target)/.025)
+ s.brake=s.layout.loose||s.w<=0?0:Math.max(0,Math.min(desired,drive+J*s.w/h))
+ const w=s.wind>0?Math.max(0,s.w+h*(drive-drag*s.w-s.brake)/J):0
+ const work=unwind(s,h*(s.w+w)/2)
+ s.w=Math.min(w,Math.sqrt(2*(before+work)/J))
+ s.loss+=before+work-J*s.w*s.w/2
+}
 export function tick(s){
  const h=dt
- if(free(s)){
+ if(s.layout.blocked){s.t=++s.steps*dt;return}
+ if(s.layout.type!=='mechanical')electronic(s,h)
+ else if(free(s)){
   // Reflected train inertia and viscous resistance, no escapement stops.
   const J=freeI(s),before=.5*J*s.w*s.w
   const drag=s.c.fault==='fork'?1.5:10
@@ -85,7 +111,7 @@ export function tick(s){
   s.w=Math.min(w,Math.sqrt(2*(before+drive)/J))
   s.loss+=before+drive-.5*J*s.w*s.w
  }
- if(s.c.fault!=='hold'){
+ if(s.layout.type==='mechanical'&&s.c.fault!=='hold'){
   if(Math.abs(s.a)>=.4)s.armed=true
   const a=s.a,v=s.v,loss=s.loss
   oscillator(s,h)
@@ -116,3 +142,4 @@ export function measured(s){
  if(a.length<3||s.t-a.at(-1).t>1)return null
  return (a.length-1)/(s.c.lever==='double'?2:1)/(a.at(-1).t-a[0].t)
 }
+

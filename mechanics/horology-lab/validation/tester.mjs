@@ -31,3 +31,30 @@ wind(empty);launch(empty)
 assert.ok(stored(empty)>0&&Math.abs(residual(empty))<1e-7)
 assert.throws(()=>test({escape:0}))
 console.log('HL-01: baseline, failures, rate, energy and single release passed')
+
+import {assembly,packs} from '../dynamics/layout.mjs'
+const original=assembly(defaults)
+for(const [key,value] of Object.entries({barrel:102,third:86,fourth:100})){
+ const kit={...defaults,[key]:value}
+ const g=assembly(kit)
+ assert.ok(!g.blocked&&g.links.every(l=>!l.bad))
+ assert.notDeepEqual(g.xy,original.xy)
+ const broken=test({...kit,xy:original.xy})
+ assert.ok(broken.layout.blocked&&broken.x===0&&broken.n===0)
+}
+for(const delta of [-.3,.3]){
+ const xy=structuredClone(original.xy)
+ xy[2][0]+=delta
+ for(const modules of Object.values(packs))assert.equal(test({xy,modules}).x,0)
+}
+const q=test({modules:packs.quartz})
+assert.equal(q.n,30)
+assert.ok(Math.abs(axes(q).display-30)<1e-6)
+for(const k of packs.quartz)assert.equal(test({modules:packs.quartz.filter(p=>p!==k)}).x,0)
+const sd=test({modules:packs.drive})
+assert.ok(Math.abs(axes(sd).display-30)<.01&&sd.brake>0&&sd.wind<defaults.turns*2*Math.PI)
+for(const k of ['crystal','brake'])assert.ok(test({modules:packs.drive.filter(p=>p!==k)}).x>sd.x*100)
+assert.equal(test({modules:['spring','motor']}).x,0)
+assert.equal(test({modules:packs.drive,turns:0}).x,0)
+assert.throws(()=>test({xy:[[0,0]]}))
+console.log('layout, blocked drives, quartz and glide passed')

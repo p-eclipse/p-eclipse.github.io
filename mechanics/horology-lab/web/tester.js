@@ -1,3 +1,4 @@
+import {editor,configure,buildSpec} from './editor.js'
 import {defaults,limits,levers,faults,make,tau,tick,dt,axes,wind,launch,torque,stored,measured,residual,trial,check} from '../dynamics/tester.mjs'
 import {studio} from './watch3d.js'
 const $=id=>document.getElementById(id)
@@ -5,7 +6,7 @@ const labels={spring:'완전 감김 토크 μN·m',turns:'초기 감김 수',bar
 const kits=[{}, {stiffness:.63165,fourth:96,escape:20},{inertia:2},{spring:200,Q:30,efficiency:.04}]
 const inputs={}
 let s,selected='',mode='back',spread=0,running=true,debt=0
-const names={balance:'밸런스 · 헤어스프링',barrel:'배럴',train:'윤열',fork:'팰릿 포크',escape:'탈진차',plate:'플레이트',bridge:'브리지'}
+const names={battery:'전지',actuator:'코일',circuit:'수정진동자 · IC',balance:'밸런스 · 헤어스프링',barrel:'배럴',train:'윤열',fork:'팰릿 포크',escape:'탈진차',plate:'플레이트',bridge:'브리지'}
 const viewer=studio($('host'),id=>{selected=id;$('selection').textContent=names[id]||id})
 function message(t){$('hint').textContent=t}
 for(const [k,title] of Object.entries(labels)){
@@ -17,12 +18,13 @@ for(const [k,title] of Object.entries(labels)){
   const [min,max]=limits[k]
   Object.assign(el,{type:'number',min,max,step:'any',title:min+' ~ '+max})
  }
+ if(['barrel','third','fourth','escape'].includes(k))el.onchange=()=>safe(()=>apply(read()))
  el.oninput=()=>{ $('preset').selectedIndex=-1;message('편집 중 · 기존 설계로 작동 중입니다.') }
  row.append(el);$('fields').append(row)
 }
-function draft(c){for(const k in inputs)inputs[k].value=c[k]}
+function draft(c){configure(c);for(const k in inputs)inputs[k].value=c[k]}
 function read(){
- const c={}
+ const c=buildSpec()
  for(const k in inputs)c[k]=['lever','fault'].includes(k)?inputs[k].value:inputs[k].valueAsNumber
  check(c);return c
 }
@@ -33,8 +35,25 @@ function view(m){
 }
 function apply(c){
  s=make(c);selected='';spread=0;debt=0
- viewer.build({kit:c,hz:1,id:'HL · 01'})
+ const g=s.layout,mech=g.type==='mechanical'
+ names.escape=mech?'탈진차':g.type==='drive'?'글라이드 구동축':'모터 구동축'
+ document.querySelector('.plot em').hidden=!mech
+ viewer.build({kit:c,layout:g,hz:mech?1:0,quartz:g.type==='quartz',id:mech?'HL · 01':g.type==='quartz'?'HL · Q':'HL · SD'})
+ $('diagnosis').classList.toggle('bad',!!(g.blocked||g.issue))
+ $('diagnosis').textContent=(g.blocked?'전달 차단 · '+g.blocked:g.loose?'제동 해제 · '+g.issue:'맞물림 정상')+' · '+(c.xy?'수동 배치':'자동 배치')
+ $('wind').disabled=!g.parts.includes('spring')
+ $('launch').disabled=!mech
+ for(const k of ['lever','escape','inertia','stiffness','Q','launch','efficiency','fault'])inputs[k].parentElement.hidden=!mech
+ for(const k of ['barrel','spring','turns'])inputs[k].parentElement.hidden=g.type==='quartz'
+ $('preset').hidden=!mech
+ if(!mech)inputs.fault.value='none'
  s.removed=c.fault==='fork'?['fork']:c.fault==='train'?['train']:c.fault==='empty'?['barrel']:[]
+ if((g.type==='drive'&&!g.parts.includes('glide'))||(g.type==='quartz'&&!g.parts.includes('motor')))s.removed.push('escape')
+ if(!g.parts.includes('lever'))s.removed.push('balance','fork')
+ if(!g.parts.includes('crystal'))s.removed.push('circuit')
+ if(!g.parts.includes('motor')&&!g.parts.includes('brake'))s.removed.push('actuator')
+ if(!g.parts.includes('cell'))s.removed.push('battery')
+ if(!g.parts.includes('spring'))s.removed.push('barrel')
  if(c.lever==='single'&&!s.removed.includes('fork'))s.removed.push('fork')
  $('selection').textContent='부품을 클릭해 강조하세요'
  $('explode').classList.remove('on');view('back');play(true)
@@ -59,7 +78,7 @@ $('save').onclick=()=>safe(()=>{
  a.unshift({name:$('label').value.trim()||'설계 '+(a.length+1),c:read()})
  localStorage.setItem(key,JSON.stringify(a));list();message('입력한 설계를 저장했습니다.')
 })
-function restore(c){check(c);draft(c);$('preset').selectedIndex=-1;apply(read())}
+function restore(c){check(c);make(c);draft(c);$('preset').selectedIndex=-1;apply(read())}
 $('load').onclick=()=>safe(()=>restore(library()[$('saved').value].c))
 $('export').onclick=()=>safe(()=>{
  const a=document.createElement('a')
@@ -84,7 +103,7 @@ const saved={}
 for(const id of ['a','b'])$(id).onclick=()=>{
  saved[id]=trial(s.c)
  const pair=f=>['a','b'].map(k=>saved[k]?f(saved[k]):'—').join(' / ')
- rows('compare',[['항목','A / B'],['해제 횟수',pair(t=>t.n)],['표시 초',pair(t=>axes(t).display.toFixed(2))],['최근 진폭 °',pair(t=>(t.peak*360/tau).toFixed(1))],['전달 일 μJ',pair(t=>t.delivered.toFixed(2))],
+ rows('compare',[['항목','A / B'],['방식',pair(t=>t.layout.type)],['연결',pair(t=>t.layout.blocked?'차단':t.layout.loose?'무제동':'정상')],['해제 횟수',pair(t=>t.layout.type==='mechanical'?t.n:'—')],['표시 초',pair(t=>axes(t).display.toFixed(2))],['최근 진폭 °',pair(t=>t.layout.type==='mechanical'?(t.peak*360/tau).toFixed(1):'—')],['밸런스 전달 μJ',pair(t=>t.layout.type==='mechanical'?t.delivered.toFixed(2):'—')],
  ...Object.keys(labels).filter(k=>saved.a?.c[k]!==saved.b?.c[k]).map(k=>[labels[k],pair(t=>k==='fault'?faults[t.c[k]]:k==='lever'?levers[t.c[k]]:t.c[k])])])
 }
 const ctx=$('graph').getContext('2d')
@@ -94,7 +113,7 @@ function plot(){
  for(let i=0;i<=6;i++){ctx.fillStyle='#2c393e';ctx.fillRect(i*w/6,0,1,h)}
  ctx.fillRect(0,54,w,1)
  const x0=s.trace[0]?.[1]||0
- for(const j of [0,1]){
+ for(const j of s.layout.type==='mechanical'?[0,1]:[1]){
   ctx.strokeStyle=j?'#ecc48a':'#7fdfcf';ctx.beginPath()
   s.trace.forEach(([a,x],i)=>ctx.lineTo(w*i/299,j?210-90*(x-x0)/Math.max(.01,s.x-x0):54-a*9))
   ctx.stroke()
@@ -102,13 +121,16 @@ function plot(){
 }
 function metrics(){
  const f=measured(s),u=axes(s),e=s.events.at(-1)
- $('state').textContent=(running?'':'일시정지 · ')+faults[s.c.fault]+' · '+(f?'탈진 해제':s.w>0?'자유 회전':!s.wind?'동력 소진':'해제 대기')
- rows('live',[['실험 경과',s.t.toFixed(2)+' s'],['태엽 잔량',(s.wind/tau).toFixed(5)+' 회전'],['저장 에너지',(stored(s)/1000).toFixed(4)+' mJ'],['배럴 토크',torque(s).toFixed(2)+' μN·m'],['총 증속비','× '+s.ratio.toFixed(2)],['고유 진동수',(s.omega/tau).toFixed(3)+' Hz'],['해제 기준 주파수',f?f.toFixed(3)+' Hz':'—'],['탈진 해제',s.n+' 회'],['최근 전달 일',e?e.gain.toFixed(4)+' μJ':'—'],['분침 환산',u.display.toFixed(2)+' s'],['초침 환산',(u.fourth*60/tau).toFixed(2)+' s'],['에너지 잔차',residual(s).toExponential(1)+' μJ']])
+ const g=s.layout,q=g.type==='quartz',m=g.type==='mechanical'
+ $('state').textContent=g.blocked?'전달 차단':!m?(running?'':'일시정지 · ')+(q?'쿼츠 · 1초 펄스':g.loose?'제동 해제 · 자유 회전':!s.wind?'동력 소진':'전자기 조속'):(running?'':'일시정지 · ')+faults[s.c.fault]+' · '+(f?'탈진 해제':s.w>0?'자유 회전':!s.wind?'동력 소진':'해제 대기')
+ rows('live',[['실험 경과',s.t.toFixed(2)+' s'],...(q?[['분주 펄스',s.n],['전지 시험 잔량',s.battery+' μJ']]:[['태엽 잔량',(s.wind/tau).toFixed(5)+' 회전'],['저장 에너지',(stored(s)/1000).toFixed(4)+' mJ'],['배럴 토크',torque(s).toFixed(2)+' μN·m']]),['윤열비','× '+(q?s.ratio*12/s.c.barrel:s.ratio).toFixed(2)],...(m?[['고유 진동수',(s.omega/tau).toFixed(3)+' Hz'],['해제 기준 주파수',f?f.toFixed(3)+' Hz':'—'],['탈진 해제',s.n+' 회'],['최근 전달 일',e?e.gain.toFixed(4)+' μJ':'—']]:q?[]:[['글라이드 속도',(s.w*s.ratio*48/tau).toFixed(3)+' r/s'],['환산 제동',s.brake.toFixed(2)+' μN·m']]),['분침 환산',u.display.toFixed(2)+' s'],['초침 환산',(u.fourth*60/tau).toFixed(2)+' s'],['에너지 잔차',residual(s).toExponential(1)+' μJ']])
  plot()
 }
+editor({read,apply,safe,pause(){const v=running;play(false);return v},resume:play})
 draft(defaults);apply(defaults);safe(list)
 let prev=performance.now(),ui=-100
 function loop(now){
+ if(!$('editor').hidden){prev=now;requestAnimationFrame(loop);return}
  if(running&&!document.hidden){
   debt+=Math.max(0,now-prev)*.001*Number($('speed').value)
   for(let i=0;debt>=dt&&i<2000;i++){tick(s);debt-=dt}

@@ -135,33 +135,44 @@ export function studio(host,pick){
   const base=part('plate')
   for(let i=0;i<7;i++)ring(base,44-i*.35,.03,dark,.065)
   for(let i=0;i<8;i++)screw(base,...polar(44,tau*(i+.25)/8),.2)
-  const train=part('train')
-  const center=cog(train,0,0,2.3,18.7,80),third=cog(train,16,13,3.65,13.85,p.kit?.third??75),fourth=cog(train,26,0,5,12.65,p.kit?.fourth??60)
-  // Each pinion shares the arbor rotation of the wheel above it.
-  cog(third,0,0,-1.35,2.65,10,steel,0)
-  cog(fourth,0,0,-1.35,3.25,10,steel,0)
-  if(!p.quartz)cog(center,0,0,-1.3,8.1,p.kit?12:40,steel,0)
+  const train=part('train'), layout=p.layout
+  const xy=layout?.xy??[[ -16,17],[0,0],[16,13],[26,0],[17,-13]]
+  const outer=(i,fallback)=>layout?layout.r[i]+(i===4?.36:.16):fallback
+  const center=cog(train,...xy[1],2.35,outer(1,18.7),80)
+  const third=cog(train,...xy[2],3.7,outer(2,13.85),p.kit?.third??75)
+  const fourth=cog(train,...xy[3],5.05,outer(3,12.65),p.kit?.fourth??60)
+  const pinion=(obj,i,r,n)=>{
+   const z=layout?.pin[i]??n
+   const pin=cog(obj,0,0,-1.35,layout?(z+1)*.16:r,z,steel,0)
+   if(layout){
+    const [x,y]=xy[i],angle=Math.atan2(y-xy[i-1][1],x-xy[i-1][0])
+    pin.rotation.z=angle+Math.PI+(angle*layout.teeth[i-1]-tau*.45)/z
+   }
+  }
+  pinion(third,2,2.65,10);pinion(fourth,3,3.25,10)
+  if(!p.quartz)pinion(center,1,8.1,40)
   for(const [x,y] of [[-34,7],[-32,-8],[3,31],[10,-32]])screw(base,x,y,1,1.8)
-  const escape=part('escape',17,-13,5.7)
-  const ew=cog(escape,0,0,.65,7.45,p.kit?.escape??(p.hz?15:24),p.hz?gold:steel,4)
-  cog(ew,0,0,-1.35,3.8,p.kit?8:18,steel,0)
-  disk(ew,4.9,0,.95,1.15,.45,red)
+  const escape=part('escape',...xy[4],5.75)
+  const ew=cog(escape,0,0,.65,outer(4,7.45),layout?.teeth[4]??(p.hz?15:24),p.hz?gold:steel,4)
+  pinion(ew,4,3.8,18)
+  disk(ew,layout?layout.r[4]*.63:4.9,0,.95,1.15,.45,red)
   const bridge=part('bridge')
   const finish=p.id==='2824-2'?0x856339:p.id==='6497-1'?steel:dark
   arc(bridge,36,41,.18,2.68,6,1.1,finish)
   arc(bridge,37,41,3.13,5.89,6,1,finish)
-  for(const [x,y] of [[16,13],[26,0],[17,-13]]){
+  for(const [x,y] of xy.slice(2)){
    const a=Math.atan2(y,x),r=Math.hypot(x,y)
-   box(bridge,...polar((r+39)/2,a),7.1,39-r,4.8,1,finish,a)
+   box(bridge,...polar((r+39)/2,a),7.1,Math.max(.1,39-r),4.8,1,finish,a)
    disk(bridge,x,y,7.1,2.7,1,dark);jewel(bridge,x,y,7.7)
    screw(bridge,...polar(39,a),7.7,1.15)
   }
   let balance,hair,fork,barrel,spring,rotor
   if(!p.quartz){
-   const drive=part('barrel',-16,17,1)
-   barrel=cog(drive,0,0,0,16,p.kit?.barrel??78,steel,0)
-   disk(drive,0,0,1,13.5,.6,ink);ring(drive,13.5,1.55,gold,.36)
-   spring=coil(drive,0,0,1.55,12.8,12,0xffca76)
+   const drive=part('barrel',...xy[0],1)
+   barrel=cog(drive,0,0,0,outer(0,16),p.kit?.barrel??78,steel,0)
+   const shell=layout?layout.r[0]*.84:13.5
+   disk(drive,0,0,1,shell,.6,ink);ring(drive,shell,1.55,gold,.36)
+   spring=coil(drive,0,0,1.55,shell-.7,12,0xffca76)
    const ratchet=cog(barrel,0,0,2,6,28,steel,0);screw(ratchet,0,0,1)
   }else{
    const cell=part('battery',-16,17,2)
@@ -191,7 +202,8 @@ export function studio(host,pick){
    for(let i=0;i<8;i++)box(circuit,-10+i*2,0,.7,.8,11,.35,gold)
    box(circuit,-3,0,1,14,8,1,ink);label(circuit,'32 768 Hz',-3,0,1.6,14)
    disk(circuit,10,0,3,2.4,16,steel).rotation.x=Math.PI/2
-   for(let i=0;i<28;i++)box(circuit,22,-7+i*.52,1,8,.42,4,i%3?copper:gold)
+   const coilPart=layout?part('actuator',-15,-17,4):circuit
+   for(let i=0;i<28;i++)box(coilPart,22,-7+i*.52,1,8,.42,4,i%3?copper:gold)
   }
   if(p.auto){
    rotor=part('rotor',0,0,10)
@@ -227,8 +239,10 @@ export function studio(host,pick){
    if(p.kit){
     const {center:u,third:v,fourth:w}=s.axes
     center.rotation.z=-u;third.rotation.z=v;fourth.rotation.z=-w
-    ew.rotation.z=s.x;balance.rotation.z=s.a;hair(s.a)
-    fork.rotation.z=(s.last||-1)*.13;barrel.rotation.z=s.b;spring(16*s.wind/(6*tau))
+    ew.rotation.z=s.x
+    if(balance){balance.rotation.z=s.a;hair(s.a)
+    fork.rotation.z=(s.last||-1)*.13}
+    if(barrel){barrel.rotation.z=s.b;spring(16*s.wind/(6*tau))}
     hands[0].rotation.z=-u/12;hands[1].rotation.z=-u;hands[2].rotation.z=-w
     return
    }
@@ -267,7 +281,7 @@ export function studio(host,pick){
   for(const [key,g] of Object.entries(parts)){
    g.visible=!s.removed.includes(key)&&(mode!=='open'||key!=='rotor')
    g.userData.z??=g.position.z
-   g.position.z=g.userData.z+spread*(['plate','train','barrel','battery','escape','fork','circuit','balance','bridge','rotor'].indexOf(key)*3)
+   g.position.z=g.userData.z+spread*(['plate','train','barrel','battery','escape','fork','circuit','actuator','balance','bridge','rotor'].indexOf(key)*3)
   }
   if(selected!==id){
    selected=id
