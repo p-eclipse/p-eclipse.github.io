@@ -1,2 +1,25 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
-<title>Horology Lab · 무브먼트 스튜디오</title><link rel="stylesheet" href="web/studio.css"><div id="app"></div><script defer src="studio.js"></script></html>
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horology Lab · 기계식 무브먼트 테스터</title><link rel="icon" href="data:,"><link rel="stylesheet" href="web/tester.css">
+<header><strong>◉　Horology Lab</strong><span>기계식 테스터</span><a href="models.html">교육용 모델 5종 ↗</a><a href="pendulum.html">진자 실험실 ↗</a></header>
+<main>
+<aside><small>01　/　BUILD</small><h2>무브먼트 구성</h2>
+<select id="preset" aria-label="구성 예시"><option>기본 수동 · 2.5 Hz</option><option>고진동 · 4 Hz</option><option>고관성 밸런스</option><option>동력 부족 실험</option></select>
+<div id="fields"></div>
+<button id="apply" class="gold">이 구성으로 새로 기동</button>
+<p id="hint" role="status">값을 바꾼 뒤 새로 기동하세요.</p>
+<details><summary>내 설계 보관 · JSON</summary><input id="label" placeholder="설계 이름" maxlength="40" aria-label="설계 이름"><button id="save">이 브라우저에 저장</button><select id="saved" aria-label="저장 설계"></select><button id="load">불러오기</button><button id="export">내보내기</button><button id="import">가져오기</button><input type="file" hidden id="file" accept=".json"></details>
+</aside>
+<section>
+<div class="stage"><div id="host"></div><div class="views"><button id="back" class="on">무브먼트</button><button id="dial">다이얼</button><button id="explode">분해도</button><button id="home">↺</button></div>
+<div class="badge"><b id="state"></b><br><span id="selection">부품을 클릭해 강조하세요</span></div></div>
+<div class="controls"><button id="play" class="gold">정지</button><button id="step">+10 ms</button><select id="speed" aria-label="배속"><option>.05</option><option>.25</option><option selected>1</option><option>5</option></select>× <button id="wind">태엽 +1회전</button><button id="launch">밸런스 기동</button></div>
+<div class="plot"><small>최근 3초　 <em>━ 밸런스 각도</em>　<span>━ 탈진차 누적각</span></small><canvas id="graph"></canvas></div>
+</section>
+<aside><small>02　/　LIVE</small><h2>동력 전달</h2><div id="live"></div>
+<h3>30초 비교 시험</h3><p>현재 적용한 설계를 초기 조건에서 각각 30초간 계산합니다. 화면 재생에는 영향을 주지 않습니다.</p>
+<button id="a">A 기록</button> <button id="b">B 기록</button><div id="compare"></div>
+<details open><summary>계산 범위</summary><p>수동 기계식 축소 모델입니다. 밸런스가 ±0.4 rad 밖에서 중앙으로 돌아오면 양방향은 매 통과 시 반 피치, 단방향은 정방향 통과 시 한 피치를 풀고 태엽이 한 일의 일부를 전달합니다. 기어비는 이상적이며 3D 축 배치와 치형은 설명용입니다. 단방향은 포크를 숨기며 분리 실험은 잠금 전체를 해제합니다. 실제 접촉면·공차·반력은 계산하지 않습니다.</p></details>
+</aside></main><script src="tester.js"></script></html>
+
+

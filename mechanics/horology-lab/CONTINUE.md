@@ -1,6 +1,12 @@
+# HL-01 · 기계식 무브먼트 테스터
+
+[테스터 실행](https://p-eclipse.github.io/mechanics/horology-lab/) · [계산 범위와 재개 지점](TESTER.md)
+
+현재 첫 화면은 index.html의 수동 기계식 테스터다. 기존 교육용 모델 5종은 models.html, 진자 실험실은 pendulum.html로 분리했다.
+
 # Horology Lab 개발 재개
 
-첫 화면은 손목시계 스튜디오다. [WATCHES.md](WATCHES.md)를 먼저 읽는다. 기존 진자 모델은 pendulum.html로 옮겼다.
+기존 손목시계 스튜디오는 models.html에 있다. [WATCHES.md](WATCHES.md)를 먼저 읽는다. 기존 진자 모델은 pendulum.html로 옮겼다.
 
 - dynamics/watches.mjs에 프리셋·운동 모델·조작이 있다. web/watch3d.js는 3D 표현, web/studio.jsx와 web/studio.css는 조작과 화면을 담당한다. studio.js는 생성물이다.
 - 아래 설치·빌드 절차를 그대로 사용한다. npm test에 validation/watches.mjs가 포함된다. 로컬 서버를 실행한 뒤 node validation/studio-browser.mjs로 손목시계를, node validation/ui-browser.mjs로 진자 모델을 확인한다.

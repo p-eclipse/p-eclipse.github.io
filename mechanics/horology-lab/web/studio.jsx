@@ -74,7 +74,7 @@ function App(){
  return <>
  <header><h1><span>◉</span> Horology Lab</h1><div className="divider"/> <small>MOVEMENT STUDIO</small>
  <button className={compare?'on':''} onClick={()=>{compare=!compare;refresh()}}>{compare?'비교 종료':'무브먼트 비교'}</button>
- <a href="pendulum.html">진자 실험실 ↗</a></header>
+ <a href="./">기계식 테스터</a><a href="pendulum.html">진자 실험실 ↗</a></header>
  <main>
  <nav><h3>무브먼트 <small>05</small></h3>
  {presets.map((q,i)=><button className={'model '+(i===idx?'selected':'')} key={q.id} onClick={()=>select(i)}>

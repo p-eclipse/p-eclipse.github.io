@@ -136,15 +136,15 @@ export function studio(host,pick){
   for(let i=0;i<7;i++)ring(base,44-i*.35,.03,dark,.065)
   for(let i=0;i<8;i++)screw(base,...polar(44,tau*(i+.25)/8),.2)
   const train=part('train')
-  const center=cog(train,0,0,2.3,18.7,80),third=cog(train,16,13,3.65,13.85,75),fourth=cog(train,26,0,5,12.65,60)
+  const center=cog(train,0,0,2.3,18.7,80),third=cog(train,16,13,3.65,13.85,p.kit?.third??75),fourth=cog(train,26,0,5,12.65,p.kit?.fourth??60)
   // Each pinion shares the arbor rotation of the wheel above it.
   cog(third,0,0,-1.35,2.65,10,steel,0)
   cog(fourth,0,0,-1.35,3.25,10,steel,0)
-  if(!p.quartz)cog(center,0,0,-1.3,8.1,40,steel,0)
+  if(!p.quartz)cog(center,0,0,-1.3,8.1,p.kit?12:40,steel,0)
   for(const [x,y] of [[-34,7],[-32,-8],[3,31],[10,-32]])screw(base,x,y,1,1.8)
   const escape=part('escape',17,-13,5.7)
-  const ew=cog(escape,0,0,.65,7.45,p.hz?15:24,p.hz?gold:steel,4)
-  cog(ew,0,0,-1.35,3.8,18,steel,0)
+  const ew=cog(escape,0,0,.65,7.45,p.kit?.escape??(p.hz?15:24),p.hz?gold:steel,4)
+  cog(ew,0,0,-1.35,3.8,p.kit?8:18,steel,0)
   disk(ew,4.9,0,.95,1.15,.45,red)
   const bridge=part('bridge')
   const finish=p.id==='2824-2'?0x856339:p.id==='6497-1'?steel:dark
@@ -159,7 +159,7 @@ export function studio(host,pick){
   let balance,hair,fork,barrel,spring,rotor
   if(!p.quartz){
    const drive=part('barrel',-16,17,1)
-   barrel=cog(drive,0,0,0,16,78,steel,0)
+   barrel=cog(drive,0,0,0,16,p.kit?.barrel??78,steel,0)
    disk(drive,0,0,1,13.5,.6,ink);ring(drive,13.5,1.55,gold,.36)
    spring=coil(drive,0,0,1.55,12.8,12,0xffca76)
    const ratchet=cog(barrel,0,0,2,6,28,steel,0);screw(ratchet,0,0,1)
@@ -224,6 +224,14 @@ export function studio(host,pick){
    disk(h,0,0,.2,1.5,.4,gold);return h
   })
   update=s=>{
+   if(p.kit){
+    const {center:u,third:v,fourth:w}=s.axes
+    center.rotation.z=-u;third.rotation.z=v;fourth.rotation.z=-w
+    ew.rotation.z=s.x;balance.rotation.z=s.a;hair(s.a)
+    fork.rotation.z=(s.last||-1)*.13;barrel.rotation.z=s.b;spring(16*s.wind/(6*tau))
+    hands[0].rotation.z=-u/12;hands[1].rotation.z=-u;hands[2].rotation.z=-w
+    return
+   }
    const t=s.display,ct=clockTime(s)
    center.rotation.z=-tau*t/3600;third.rotation.z=tau*t/450;fourth.rotation.z=-tau*t/60
    ew.rotation.z=p.hz?tau*s.ticks/30:p.glide?tau*s.phase:Math.PI*s.ticks

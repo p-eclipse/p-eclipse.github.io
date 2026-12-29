@@ -1,6 +1,12 @@
+# HL-01 · 기계식 무브먼트 테스터
+
+[테스터 실행](https://p-eclipse.github.io/mechanics/horology-lab/) · [계산 범위와 재개 지점](TESTER.md)
+
+현재 첫 화면은 index.html의 수동 기계식 테스터다. 기존 교육용 모델 5종은 models.html, 진자 실험실은 pendulum.html로 분리했다.
+
 # Horology Lab · 무브먼트 스튜디오
 
-[시뮬레이터 실행](https://p-eclipse.github.io/mechanics/horology-lab/) · [사용법과 사양 출처](WATCHES.md) · [개발 재개](CONTINUE.md)
+[시뮬레이터 실행](https://p-eclipse.github.io/mechanics/horology-lab/models.html) · [사용법과 사양 출처](WATCHES.md) · [개발 재개](CONTINUE.md)
 
 ![NH35 원리 모델](results/studio/studio.png)
 

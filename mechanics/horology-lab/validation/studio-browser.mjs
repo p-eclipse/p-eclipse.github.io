@@ -7,7 +7,7 @@ try{
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))})
  p.setDefaultTimeout(12000)
- await p.goto(process.env.LAB_URL||'http://127.0.0.1:8736/')
+ await p.goto(new URL('models.html',process.env.LAB_URL||'http://127.0.0.1:8736/').href)
  const click=name=>p.getByRole('button',{name,exact:true}).click()
  const model=id=>p.locator('.model').filter({hasText:id}).click()
  const shot=async name=>{await p.waitForTimeout(350);if(process.argv[2])await p.screenshot({path:process.argv[2]+'/'+name+'.png'})}
@@ -33,7 +33,7 @@ try{
  assert.match(await p.locator('.stamp').innerText(),/15/)
  await p.setViewportSize({width:390,height:844});await shot('studio-phone')
  assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
- await p.locator('header a').click();await p.locator('.stage canvas').waitFor();await p.getByRole('button',{name:'다음 비트'}).click()
+ await p.locator('header a[href="pendulum.html"]').click();await p.locator('.stage canvas').waitFor();await p.getByRole('button',{name:'다음 비트'}).click()
  assert.deepEqual(errors,[])
  console.log('5 models, winding, depletion, crown, service, comparison, persistence, mobile, pendulum OK')
 }finally{await b.close()}

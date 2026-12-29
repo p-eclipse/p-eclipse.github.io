@@ -1,0 +1,12 @@
+*{box-sizing:border-box}body{margin:0;background:#0c1317;color:#e2e9eb;font:14px system-ui;font-variant-numeric:tabular-nums;color-scheme:dark}
+header,.views,.controls,label,.row{display:flex;align-items:center;gap:7px}
+header{height:60px;padding:0 22px;border-bottom:1px solid #344046;gap:22px}strong{font-size:20px}header span{margin-right:auto}a,em,.row b{color:#7fdfcf;text-decoration:none;font-style:normal}
+main{display:grid;grid-template-columns:290px 1fr 300px;height:calc(100dvh - 60px)}
+aside{padding:22px 18px;overflow:auto;background:#141f25}small{letter-spacing:1px;color:#aab8bd}h2{margin:6px 0 16px}h3{margin:20px 0 6px}p{color:#afbec4;line-height:1.6;font-size:13px}
+button,select,input{font:inherit;border:1px solid #3a4a52;color:inherit;background:#1d2b32;border-radius:6px;padding:8px;max-width:100%}button,select,summary{cursor:pointer}button:hover,.on{border-color:#ecc48a}span,summary,.on{color:#ecc48a}.gold{background:#eac185;color:#132027;font-weight:700}
+label,.row{justify-content:space-between;margin:6px 0;font-size:13px}label input{width:84px;padding:5px}label select{max-width:140px}aside>select,#apply,details input,details select{width:100%;margin:6px 0}details{margin-top:18px;border-top:1px solid #394850;padding-top:14px}summary{margin-bottom:10px}
+section{min-width:0;display:flex;flex-direction:column}.stage{flex:1;min-height:300px;background:radial-gradient(#29373d,#0b1318 72%);position:relative}#host{position:absolute;inset:0}canvas{display:block}.views,.badge{position:absolute;left:16px;top:14px}.badge{top:auto;bottom:12px;line-height:1.7;pointer-events:none;text-shadow:0 1px 3px #000}
+.controls{justify-content:center;flex-wrap:wrap;padding:10px 4px;background:#19242b}.plot{padding:12px 16px}#graph{width:100%;height:110px;margin-top:10px}
+.row{padding:5px 0;border-bottom:1px solid #26363e}.row b{font-weight:500}#compare{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:1050px){main{grid-template-columns:250px 1fr;height:auto}section{height:82vh;position:sticky;top:0}aside:last-child{grid-column:1/-1}header{height:auto;padding:12px;flex-wrap:wrap}}
+@media(max-width:720px){main{display:flex;flex-direction:column}section{order:-1;position:relative;height:670px}header{gap:10px}.controls button{font-size:12px}}

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import {trial,defaults,axes,residual,wind,launch,measured,stored} from '../dynamics/tester.mjs'
+function test(changes={}){
+ const s=trial({...defaults,...changes})
+ assert.ok(Math.abs(residual(s))<1e-7)
+ assert.ok(s.loss>=0&&s.wind>=0)
+ return s
+}
+const base=test()
+assert.equal(base.n,150)
+assert.ok(Math.abs(axes(base).display-30)<1e-8)
+assert.equal(test({launch:0}).n,0)
+assert.equal(test({fault:'hold'}).x,0)
+assert.equal(test({fault:'empty'}).x,0)
+const missing=test({fault:'train'})
+assert.ok(missing.b>0&&missing.x===0&&missing.delivered===0)
+const free=test({fault:'fork'})
+assert.ok(free.x>base.x&&free.n===0&&free.delivered===0)
+assert.ok(test({Q:10}).n<30)
+const heavy=test({inertia:2})
+assert.equal(heavy.n,106)
+assert.ok(Math.abs(measured(heavy)/measured(base)-1/Math.sqrt(2))<1e-5)
+assert.ok(test({stiffness:.6}).n>base.n)
+assert.ok(test({escape:20}).x<base.x)
+const single=test({lever:'single'})
+assert.equal(single.n,75)
+assert.ok(Math.abs(single.x-base.x)<1e-9)
+const empty=test({turns:0})
+assert.equal(stored(empty),0)
+wind(empty);launch(empty)
+assert.ok(stored(empty)>0&&Math.abs(residual(empty))<1e-7)
+assert.throws(()=>test({escape:0}))
+console.log('HL-01: baseline, failures, rate, energy and single release passed')
