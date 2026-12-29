@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자유 조립 · Horology Lab</title><link rel="icon" href="data:,"><link rel="stylesheet" href="web/tester.css">
+<style>
+#plate{position:relative;flex:1;min-height:320px;background:radial-gradient(#20313c,#0a1116)}
+#plate canvas{width:100%;height:100%;position:absolute;touch-action:none}
+#plate small{position:absolute;left:14px;top:12px;pointer-events:none}
+#read{line-height:1.8;min-height:76px;padding:12px 18px;color:#c2d3dc}
+#list button{display:block;width:100%;text-align:left;margin:5px 0;font-size:13px}
+#list b{float:right}#list{max-height:32vh;overflow:auto}
+#pairs{font-size:13px;line-height:2}#pairs button{display:block;width:100%;margin:5px 0}
+#status{color:#eac185}button:disabled{opacity:.45}#info{min-height:22px;color:#8de4cd}
+label select{max-width:165px}#kit{padding:10px 0}#kit input{width:92px}#kit label{margin:9px 0}
+@media(max-width:720px){section{height:560px}#plate{min-height:260px}}
+</style>
+<header><strong>◉　Horology Lab</strong><span>자유 조립</span><a href="./">조립 테스터</a><a href="pendulum.html">진자 실험실</a></header>
+<main>
+<aside><small>01　/　ASSEMBLY</small><h2>축과 기어</h2>
+<button id="reset">예제</button> <button id="clear">빈 판</button> <button class="gold" id="add">＋ 축 추가</button>
+<p>축을 추가한 뒤 중심을 끌어 배치하세요. 같은 층의 톱니가 맞으면 자동으로 연결됩니다.</p>
+<div id="list"></div>
+<div id="kit">
+<label>축 모듈<select id="kind"></select></label>
+<label>X · mm<input id="x" type="number" min="-150" max="150" step="0.01"></label>
+<label>Y · mm<input id="y" type="number" min="-100" max="100" step="0.01"></label>
+<div id="gears"></div>
+<p>층마다 8~120치 · 0은 미장착<br>한 축의 기어들은 함께 회전합니다.</p>
+<button id="fit">가까운 기어에 맞춤</button> <button id="del">축 제거</button>
+</div>
+<button id="undo">↶ 되돌리기</button>
+</aside>
+<section>
+<div class="controls"><button id="front" class="on">평면 편집</button><button id="iso">3D 분해</button><select id="layer" aria-label="표시 층"><option value="-1">모든 층</option></select>
+<label><input id="snap" type="checkbox" checked>자동 맞춤</label></div>
+<div id="plate"><small id="badge"></small></div>
+<div class="controls"><button class="gold" id="run">정지</button><button id="one">+1초</button><button id="restart">재기동</button><select id="speed" aria-label="배속"><option>0.1</option><option selected>1</option><option>5</option></select>× <span id="clock"></span></div>
+<div id="read"></div>
+</section>
+<aside><small>02　/　TRANSMISSION</small><h2>동력 경로</h2>
+<div id="status"></div><canvas id="hand" width="280" height="108" style="max-width:100%"></canvas><div id="pairs"></div>
+<h3>내 설계</h3><button id="save">저장</button> <button id="load">복원</button>
+<button id="out">JSON ↓</button> <button id="open">열기</button><input type="file" id="file" hidden accept=".json"><p id="info" role="status"></p>
+<details open><summary>실험 안내</summary><p>예제에서 3번 축을 위로 옮겨 보세요. 태엽에 연결된 앞쪽 축만 자유 회전합니다. 되돌리면 다시 조속됩니다.</p>
+<p>300 × 200 mm 판 · 모듈 1 mm · 중심 거리 허용 ±0.05 mm. 금색은 선택, 청록은 동력 연결, 회색은 무동력, 붉은색은 잠김 또는 충돌입니다.</p>
+<p>구조 편집 시 전체 초기 조건에서 재시작합니다. 모터는 1초마다 6°씩, 전자기 조속기는 최대 10 rpm으로 동작합니다. 단일 동력원·조속기 기준의 교육용 축소 모델입니다.</p></details></aside>
+</main><script src="free.js"></script></html>

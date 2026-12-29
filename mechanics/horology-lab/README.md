@@ -1,3 +1,11 @@
+## [자유 조립 실험실](https://p-eclipse.github.io/mechanics/horology-lab/free.html)
+
+빈 판에 축을 배치하고 각 축에 L1~L4 기어를 설정한다. 같은 층에서 피치원 중심 거리가 맞는 쌍을 찾아 연결한다. 오른쪽 거리 버튼은 선택축을 해당 상대축에 맞춘다. 가운데 축을 위로 빼면 동력원 쪽만 자유 회전한다. 축 선택 시 출력 바늘과 평균 회전 속도를 확인할 수 있다. 기존 테스터와 독립된 JSON 형식이다.
+
+**모델의 범위** · 80축 이하, 외접 기어와 강체축, 연결 그룹별 단일 구동원·조속기 모델이다. 구조 변경 시 전체를 초기 조건에서 재계산한다. 태엽은 6회전 감김의 선형 토크, 중력은 유한 낙하량의 일정 토크, 모터는 1초당 6° 펄스를 가정한다. 레버는 감쇠 진동자의 중심 통과마다 반 피치를 전달하고 전자기 조속은 속도 상한으로 근사한다. 접촉 충격과 회로 구현은 포함하지 않는다. 기어 모듈은 1 mm, 중심 거리 허용치는 ±0.05 mm다.
+
+계산은 dynamics/network.mjs, 렌더링은 web/free.js, 수치 및 화면 시험은 validation/network.mjs와 validation/network-browser.mjs에 있다.
+
 # Horology Lab · 무브먼트 조립 테스터
 
 [테스터 실행](https://p-eclipse.github.io/mechanics/horology-lab/) · [계산 범위와 재개 지점](TESTER.md)
