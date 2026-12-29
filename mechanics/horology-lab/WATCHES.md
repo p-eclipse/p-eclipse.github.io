@@ -1,6 +1,6 @@
 # 손목시계 스튜디오 · 모델 범위
 
-[실행](https://p-eclipse.github.io/horology-lab/) · [계산 코드](dynamics/watches.mjs) · [상태 시험](validation/watches.mjs) · [화면 시험](validation/studio-browser.mjs)
+[실행](https://p-eclipse.github.io/mechanics/horology-lab/) · [계산 코드](dynamics/watches.mjs) · [상태 시험](validation/watches.mjs) · [화면 시험](validation/studio-browser.mjs)
 
 ## 입력값과 출처
 

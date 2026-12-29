@@ -80,7 +80,7 @@ function App(){
  {presets.map((q,i)=><button className={'model '+(i===idx?'selected':'')} key={q.id} onClick={()=>select(i)}>
  <small>{q.maker}</small><strong>{q.id}</strong><span>{q.name}</span><i>{i===idx?'●':'›'}</i></button>)}
  <p>공개 사양을 참고한 교육용 모델입니다. 내부 배치와 작동 계수는 추정값입니다.</p>
- <a href="https://github.com/p-eclipse/p-eclipse.github.io/blob/main/horology-lab/WATCHES.md">모델 기준 및 출처 ↗</a>
+ <a href="https://github.com/p-eclipse/p-eclipse.github.io/blob/main/mechanics/horology-lab/WATCHES.md">모델 기준 및 출처 ↗</a>
  </nav>
  <section>
  <div className="tools">{[['back','무브먼트'],...(p.auto?[['open','로터 숨김']]:[]),['dial','다이얼']].map(([v,k])=><button key={v} className={mode===v?'on':''} onClick={()=>changeView(v)}>{k}</button>)}

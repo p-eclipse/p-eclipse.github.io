@@ -1,6 +1,6 @@
 # Horology Lab · 무브먼트 스튜디오
 
-[시뮬레이터 실행](https://p-eclipse.github.io/horology-lab/) · [사용법과 사양 출처](WATCHES.md) · [개발 재개](CONTINUE.md)
+[시뮬레이터 실행](https://p-eclipse.github.io/mechanics/horology-lab/) · [사용법과 사양 출처](WATCHES.md) · [개발 재개](CONTINUE.md)
 
 ![NH35 원리 모델](results/studio/studio.png)
 
@@ -14,7 +14,7 @@ NH35, ETA 6497-1, ETA 2824-2, MIYOTA 2035, Grand Seiko 9R65를 참고한 다섯 
 
 ## 별도 실험실 · HL-G01 중력식 진자시계
 
-[진자시계 실행](https://p-eclipse.github.io/horology-lab/pendulum.html) · [최신 검증](Assembly-validation.md) · [조립체 GLB](cad/HL-G01.glb) · [이전 M3 검증 결과](M3-tuned.md) · [초기 M3 시험](M3-results.md) · [초기 B02~B06 기록](B02-B06-results.md)
+[진자시계 실행](https://p-eclipse.github.io/mechanics/horology-lab/pendulum.html) · [최신 검증](Assembly-validation.md) · [조립체 GLB](cad/HL-G01.glb) · [이전 M3 검증 결과](M3-tuned.md) · [초기 M3 시험](M3-results.md) · [초기 B02~B06 기록](B02-B06-results.md)
 
 **HL-G01.2 추정 설계로 B02~B06의 기본 운전 회귀 시험을 완료했다.** 69개 부품의 3D 형상과 관성, 래칫·폴, 기록 Worker를 검증했다. 8일간 691,211회 잠겼다. S3의 누적 표시 오차는 +11초, 최대 에너지 잔차는 0.07964%였다. S1과 S2는 잔차 기준을 초과했다.
 
